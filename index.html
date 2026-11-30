@@ -856,7 +856,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v15";',
+'const C="hesaty-v16";',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
 'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp));return res}).catch(()=>caches.match("./"))))});',
@@ -1472,10 +1472,12 @@ function bcCard(){const b=bcGet();
   <label class="hint" style="display:block;margin:8px 0 4px">${X('رقم الموبايل','Mobile')}</label><input id="bcp" type="tel" inputmode="tel" dir="ltr" value="${esc(b.phone)}" maxlength="20" oninput="bcSet()">
   <b style="font-size:14px;display:block;margin-top:14px">🎨 ${X('اختار تصميم بطاقتك','Pick your card design')}</b><div id="bcpick"></div>
   <img id="bcprev" alt="" style="width:100%;border-radius:14px;margin-top:12px;box-shadow:var(--sh);display:block">
-  <div class="row" style="margin-top:12px"><button class="g" onclick="bcShare()">📤 ${X('شارك البطاقة كصورة','Share card image')}</button><button class="b" onclick="bcVcf()">👤 ${X('حفظ كجهة اتصال','Save as contact')}</button></div></div>`}
+  <div class="row" style="margin-top:12px"><button class="wa" onclick="bcWa()">💬 ${X('إرسال على واتساب','Send on WhatsApp')}</button><button class="g" onclick="bcShare()">📤 ${X('شارك البطاقة كصورة','Share card image')}</button><button class="b" onclick="bcVcf()">👤 ${X('حفظ كجهة اتصال','Save as contact')}</button></div>
+  <label class="hint" style="display:block;margin:10px 0 4px">${X('لينك الواتساب المباشر بتاعك: اللي يدوس عليه يفتح شات معاك على طول','Your direct WhatsApp link: anyone who taps it opens a chat with you')}</label>
+  <div class="row" style="margin-top:0;align-items:center"><input id="bcwal" dir="ltr" readonly value="${waNum(b.phone)?'https://wa.me/'+waNum(b.phone):''}" placeholder="${X('اكتب رقمك الأول فوق','Enter your number above first')}" style="flex:1;font-size:13px"><button class="sm out fit" onclick="bcCopyLink()">🔗 ${X('نسخ اللينك','Copy link')}</button></div></div>`}
 const _pwaCard15=pwaCard;pwaCard=function(){return bcCard()+_pwaCard15()};
 let bcTimer=0;
-function bcSet(){const b=bcGet();b.name=$('bcn').value.trim();b.subj=$('bcs').value.trim();b.phone=$('bcp').value.trim();save();clearTimeout(bcTimer);bcTimer=setTimeout(bcPrev,250)}
+function bcSet(){const b=bcGet();b.name=$('bcn').value.trim();b.subj=$('bcs').value.trim();b.phone=$('bcp').value.trim();save();const w=$('bcwal');if(w)w.value=waNum(b.phone)?'https://wa.me/'+waNum(b.phone):'';clearTimeout(bcTimer);bcTimer=setTimeout(bcPrev,250)}
 function bcPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const n=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=420;c.getContext('2d').drawImage(im,(im.width-n)/2,(im.height-n)/2,n,n,0,0,420,420);
   bcGet().photo=c.toDataURL('image/jpeg',.85);save();const p=$('bcph');if(p)p.style.backgroundImage='url('+bcGet().photo+')';const m=$('bcrm');if(m)m.style.display='';bcPrev()};im.src=r.result};r.readAsDataURL(f);inp.value=''}
@@ -1534,6 +1536,16 @@ function bcPrev(){const e=$('bcprev');if(!e)return;bcDraw().then(c=>{e.src=c.toD
 function bcCan(){if(!bcGet().name&&!bcGet().phone){toast(X('اكتب الاسم والرقم الأول','Enter name and number first'));return false}return true}
 async function bcShare(){if(!bcCan())return;const c=await bcDraw();c.toBlob(async bl=>{if(!bl)return;
   const r=await saveFileAs(bl,'محفظة-المعلم-بطاقة-'+(bcGet().name||'').replace(/\s+/g,'_')+'.png');if(r==='download')toast(T().shareFail)},'image/png')}
+function bcMsg(){const b=bcGet(),L=[X('🪪 بطاقة المعلم','🪪 Teacher card')];if(b.name)L.push('👤 '+b.name);if(b.subj)L.push('📚 '+b.subj);if(b.phone)L.push('📞 '+b.phone);
+  if(waNum(b.phone))L.push(X('💬 ابعتلي على واتساب مباشرة:','💬 Message me on WhatsApp directly:')+' https://wa.me/'+waNum(b.phone));
+  L.push(X('— من تطبيق محفظة المعلم','— from the Teacher Wallet app'));return L.join('\n')}
+async function bcWa(){if(!bcCan())return;const txt=bcMsg();try{const c=await bcDraw();const bl=await new Promise(r=>c.toBlob(r,'image/png'));
+  const f=new File([bl],X('بطاقة-المعلم.png','teacher-card.png'),{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
+  waOpen('',txt)}
+function bcCopyLink(){const n=waNum(bcGet().phone);if(!n){toast(X('اكتب رقمك الأول فوق','Enter your number above first'));return}
+  const u='https://wa.me/'+n,done=()=>toast(X('اتنسخ اللينك ✓','Link copied ✓')),fb=()=>{const i=$('bcwal');if(i){i.focus();i.select();try{document.execCommand('copy')}catch(e){}}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>{fb();done()});else{fb();done()}}
 function bcPh(p){let d=(p||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))return d;if(d.startsWith('00'))return '+'+d.slice(2);if(/^01\d{9}$/.test(d))return '+2'+d;return d}
 async function bcVcf(){if(!bcCan())return;const b=bcGet(),e=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,' ');
   const L=['BEGIN:VCARD','VERSION:3.0','N:;'+e(b.name)+';;;','FN:'+e(b.name)];if(b.subj)L.push('TITLE:'+e(b.subj));
@@ -1546,5 +1558,15 @@ WN.en.push({e:'🪪',t:'Teacher card',s:'New in version 15',b:'In Settings enter
 const _wnClose15=wnClose;wnClose=function(){_wnClose15();try{localStorage.setItem('hesaty_wn','15')}catch(e){}};
 (function(){const seen=localStorage.getItem('hesaty_wn');
   if(seen&&seen!=='15')setTimeout(()=>{wnOpen();wnI=WN15;wnDraw()},1800)})();
+/* ===== v16: بطاقة المعلم — إرسال واتساب ولينك مباشر ===== */
+Object.assign(TR.ar,{vTxt:'الإصدار 16 — بطاقة المعلم: إرسال واتساب ولينك مباشر'});
+Object.assign(TR.en,{vTxt:'Version 16 — teacher card: WhatsApp send + direct link'});
+(function(){const s=document.createElement('style');s.textContent='button.wa{background:#25d366;color:#fff}button.wa:active{opacity:.85}';document.head.appendChild(s)})();
+const WN16=WN.ar.length;
+WN.ar.push({e:'💬',t:'البطاقة على واتساب بضغطة',s:'جديد في الإصدار 16',b:'في بطاقة المعلم زرار «إرسال على واتساب»: على الموبايل بيفتح المشاركة بالبطاقة صورة ومعاها رسالة جاهزة، تختار واتساب وتبعت. ولو الجهاز ما يدعمش، بيفتح واتساب برسالة فيها بياناتك ولينكك. وتحتهم لينك الواتساب المباشر بتاعك مع زرار نسخ: ابعته لأي حد، اللي يدوس عليه يفتح شات معاك على طول.'});
+WN.en.push({e:'💬',t:'One-tap WhatsApp card',s:'New in version 16',b:'The teacher card now has a "Send on WhatsApp" button: on phones it opens sharing with the card image plus a ready message, pick WhatsApp and send. If the device cannot share files, WhatsApp opens with a message carrying your details and link. Below it is your direct WhatsApp link with a copy button: anyone who taps it opens a chat with you.'});
+const _wnClose16=wnClose;wnClose=function(){_wnClose16();try{localStorage.setItem('hesaty_wn','16')}catch(e){}};
+(function(){const seen=localStorage.getItem('hesaty_wn');
+  if(seen&&seen!=='16')setTimeout(()=>{wnOpen();wnI=WN16;wnDraw()},1800)})();
 render();
 </script></body></html>
