@@ -1,8 +1,8 @@
 {
  "id": "./",
- "name": "حصّتي | Hesaty",
- "short_name": "حصّتي",
- "description": "وقتك وفلوسك في مكان واحد",
+ "name": "محفظة المعلم | Teacher Wallet",
+ "short_name": "محفظة المعلم",
+ "description": "حصصك وفلوسك في محفظة واحدة",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
