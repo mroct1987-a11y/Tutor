@@ -864,7 +864,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v17";',
+'const C="hesaty-v18";',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
 'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp));return res}).catch(()=>caches.match("./"))))});',
@@ -1926,6 +1926,98 @@ let wnShown=0;
 function maybeWN(){if(wnShown)return;const seen=localStorage.getItem('hesaty_wn');
   if(seen&&+seen<17){wnShown=1;setTimeout(()=>{wnOpen();wnI=WN17;wnDraw()},700)}}
 if(!pinOn())maybeWN();
+
+/* ---------- 6) copy protection: device-bound activation ---------- */
+/*K*/const ACT_K=[84,108,106,71,78,91,92,84,35,126,20,9,22,44,57,23,7,221,251,231,233,215,254,223];/*K*/
+const ACT_S=String.fromCharCode.apply(null,ACT_K.map((c,i)=>c^(i*7+13)&255));
+const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
+function sha256(m){const K=[];for(let i=2,n=0;n<64;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){K[n++]=(Math.pow(i,1/3)%1*4294967296)|0}}
+let H=[];for(let i=2,n=0;n<8;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){H[n++]=(Math.pow(i,.5)%1*4294967296)|0}}
+const l=m.length;const w=new Array(((l+9+63)>>6)<<4).fill(0);for(let i=0;i<l;i++)w[i>>2]|=m[i]<<(24-(i&3)*8);w[l>>2]|=128<<(24-(l&3)*8);w[w.length-1]=l*8;
+const r=(x,n)=>(x>>>n)|(x<<(32-n));
+for(let o=0;o<w.length;o+=16){const s=new Array(64);for(let i=0;i<16;i++)s[i]=w[o+i];
+for(let i=16;i<64;i++){const a=s[i-15],b=s[i-2];s[i]=(s[i-16]+(r(a,7)^r(a,18)^(a>>>3))+s[i-7]+(r(b,17)^r(b,19)^(b>>>10)))|0}
+let [a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+s[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+H=[H[0]+a|0,H[1]+b|0,H[2]+c|0,H[3]+d|0,H[4]+e|0,H[5]+f|0,H[6]+g|0,H[7]+h|0]}
+const out=[];H.forEach(x=>{for(let i=3;i>=0;i--)out.push((x>>>(i*8))&255)});return out}
+function u8(s){return Array.from(new TextEncoder().encode(s))}
+function hmac(k,m){k=u8(k);if(k.length>64)k=sha256(k);while(k.length<64)k.push(0);const i=k.map(x=>x^54),o=k.map(x=>x^92);return sha256(o.concat(sha256(i.concat(u8(m)))))}
+function actMac(secret,dev,wm){const h=hmac(secret,dev+'|'+wm),A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let n=0,s='';for(let i=0;i<10;i++){n=(h[i]*7+h[i+10])%A.length;s+=A[n]}return s.slice(0,5)+'-'+s.slice(5)}
+function b64e(s){return btoa(String.fromCharCode.apply(null,u8(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(s){try{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)))}catch(e){return ''}}
+
+function devCode(){let c='';try{c=localStorage.getItem(ACT_DEV)||''}catch(e){}
+  if(!/^[A-Z2-9]{8}$/.test(c)){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=new Uint8Array(8);(crypto&&crypto.getRandomValues)?crypto.getRandomValues(r):r.forEach((_,i)=>r[i]=Math.random()*256);
+    c='';for(let i=0;i<8;i++)c+=A[r[i]%A.length];try{localStorage.setItem(ACT_DEV,c)}catch(e){}}
+  return c}
+function devShow(){const c=devCode();return c.slice(0,4)+'-'+c.slice(4)}
+function actParse(v){v=(v||'').trim();const p=v.split('.'),m=(p[0]||'').toUpperCase().replace(/[^A-Z2-9]/g,'');
+  if(m.length!==10)return null;let wm='';if(p[1])wm=b64d(p.slice(1).join('.'));return{m:m.slice(0,5)+'-'+m.slice(5),wm:wm,raw:p[1]||''}}
+function actOk(a){return !!a&&actMac(ACT_S,devCode(),a.raw)===a.m}
+function actGet(){try{const o=JSON.parse(localStorage.getItem(ACT_KEY));if(!o)return null;const a=actParse(o.c);return actOk(a)?a:null}catch(e){return null}}
+function actWm(){const a=actGet();if(!a||!a.wm)return null;try{const j=JSON.parse(a.wm);return{n:String(j[0]||''),p:String(j[1]||'')}}catch(e){return null}}
+function actTry(){const ar=S.lang!=='en',v=$('act_in').value,a=actParse(v),msg=$('act_msg');
+  if(!actOk(a)){msg.textContent=ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone';return}
+  try{localStorage.setItem(ACT_KEY,JSON.stringify({c:v.trim()}))}catch(e){}
+  $('act').classList.remove('on');document.body.style.overflow='';render();wmFoot();toast(ar?'تم التفعيل ✓':'Activated ✓');maybeWN()}
+function actWarn(){const ar=S.lang!=='en';$('act_w').classList.add('on');actWarnPaint()}
+function actWarnPaint(){const ar=S.lang!=='en',full=$('act_full')&&$('act_full').checked,b=$('act_wb');
+  b.innerHTML=`<p>${ar?'هيتفتح واتساب برسالة جاهزة ليك أنت تراجعها وتبعتها بنفسك، ومفيش حاجة بتتبعت من التطبيق نفسه.':'WhatsApp will open with a ready message that you review and send yourself. The app itself sends nothing.'}</p>
+   <div class="actbox ok"><b>${ar?'اللي هيتبعت (الافتراضي):':'What is sent (default):'}</b><br>${ar?'كود الجهاز فقط:':'The device code only:'} <span dir="ltr" class="actcode sm">${devShow()}</span></div>
+   <div class="actbox no"><b>${ar?'اللي مش هيتبعت:':'What is NOT sent:'}</b><br>${ar?'أسماء الطلاب، المبالغ، الحضور، أو أي بيانات تانية.':'Student names, amounts, attendance or any other data.'}</div>
+   <label class="actchk"><input type="checkbox" id="act_full" ${full?'checked':''} onchange="actWarnPaint()"> <span>${ar?'اختياري: أرسل نسخة كاملة من بياناتي للدعم':'Optional: send a full copy of my data for support'}</span></label>
+   ${full?`<div class="actbox warn"><b>⚠ ${ar?'تحذير: البيانات الكاملة':'Warning: full data'}</b><br>${ar?'التطبيق هيجهّز ملف نسخة كاملة فيها كل <b>أسماء الطلاب والمبالغ والحضور</b> وبيانات المعلم. الملف بيتنزّل على موبايلك، وانت اللي بتختار تبعته كمرفق في واتساب أو لا. لو مش موافق، شيل العلامة.':'The app prepares a full backup file with all <b>student names, amounts and attendance</b> and the teacher details. The file is saved on your phone and you choose whether to attach it in WhatsApp. If you do not agree, untick the box.'}</div>`:''}
+   <div class="row" style="margin-top:12px"><button class="ok" onclick="actSend()">${full?(ar?'موافق، جهّز النسخة وافتح واتساب':'I agree, prepare the copy and open WhatsApp'):(ar?'موافق، افتح واتساب بالكود فقط':'OK, open WhatsApp with the code only')}</button><button onclick="$('act_w').classList.remove('on')">${ar?'إلغاء':'Cancel'}</button></div>`}
+function actSend(){const ar=S.lang!=='en',full=$('act_full').checked;
+  let t=(ar?'السلام عليكم، ده كود جهازي لتفعيل محفظة المعلم: ':'Hello, this is my device code to activate Teacher Wallet: ')+devShow();
+  if(full)t+=(ar?'\n(هبعتلك نسخة كاملة من بياناتي للدعم كمرفق)':'\n(I will attach a full copy of my data for support)');
+  if(full){try{exportJson()}catch(e){}}
+  $('act_w').classList.remove('on');
+  window.open('https://wa.me/'+ACT_WA+'?text='+encodeURIComponent(t),'_blank')}
+function actCopy(){const c=devShow();try{navigator.clipboard.writeText(c);toast(S.lang!=='en'?'اتنسخ ✓':'Copied ✓')}catch(e){prompt('',c)}}
+function actPaint(){const ar=S.lang!=='en';$('act').innerHTML=`<div class="lkbox">
+  <div class="lklogo"><img alt="" src="${ICOLOGO}" style="width:52px;height:52px"></div>
+  <b class="lkt">${ar?'محفظة المعلم':'Teacher Wallet'}</b><small>${ar?'التطبيق محتاج تفعيل على الموبايل ده':'This phone needs to be activated'}</small>
+  <div class="lksub">${ar?'كود الجهاز':'Device code'}</div>
+  <div class="actcode" dir="ltr" onclick="actCopy()">${devShow()}</div>
+  <button class="actbtn" onclick="actWarn()">${ar?'إرسال الكود على واتساب':'Send the code on WhatsApp'}</button>
+  <div class="lksub" style="margin-top:18px">${ar?'اكتب كود التفعيل اللي وصلك':'Enter the activation code you received'}</div>
+  <input id="act_in" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" onkeydown="if(event.key==='Enter')actTry()">
+  <div class="lkmsg" id="act_msg"></div>
+  <button class="actbtn go" onclick="actTry()">${ar?'تفعيل':'Activate'}</button>
+ </div>
+ <div id="act_w"><div class="actw"><h2>⚠ ${ar?'تنبيه قبل الإرسال':'Before anything is sent'}</h2><div id="act_wb"></div></div></div>`}
+function wmFoot(){const w=actWm();let f=$('wmfoot');
+  if(!w||(!w.n&&!w.p)){if(f)f.remove();return}
+  if(!f){f=document.createElement('div');f.id='wmfoot';f.className='noprint';const c=$('cofoot');if(c)c.parentNode.insertBefore(f,c.nextSibling);else document.body.appendChild(f)}
+  f.style.cssText='text-align:center;color:#9aa3b2;font-size:11px;padding:0 16px 80px;margin-top:-70px;direction:ltr';
+  f.textContent=(S.lang!=='en'?'مرخّص لـ: ':'Licensed to: ')+w.n+(w.p?' · '+w.p:'')}
+(function(){const st=document.createElement('style');st.textContent=`
+#act{position:fixed;inset:0;z-index:300;background:linear-gradient(160deg,#14284b,#0d1830);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+#act.on{display:flex}
+#act .lkbox{width:100%;max-width:340px;text-align:center;color:#fff;margin:auto}
+#act .lkt{display:block;font-size:18px;margin-top:8px;color:#fff}#act .lkbox small{color:#b9c6dd;font-size:13px}
+#act .lksub{color:#dfe6f3;font-size:14px;font-weight:700;margin:14px 0 8px}
+#act .lkmsg{min-height:18px;font-size:12.5px;color:#ffb4a8;margin:6px 0}
+#act .actcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:32px;letter-spacing:4px;font-weight:800;color:#c9a227;background:rgba(255,255,255,.08);border:1px dashed #7d90b3;border-radius:14px;padding:12px 6px;direction:ltr;cursor:pointer}
+#act .actcode.sm{font-size:16px;letter-spacing:2px;padding:2px 8px;display:inline-block;border-radius:8px}
+#act input[type=text],#act #act_in{width:100%;box-sizing:border-box;text-align:center;font-size:20px;letter-spacing:2px;padding:12px;border-radius:12px;border:1px solid #7d90b3;background:#fff;color:#14284b}
+#act .actbtn{width:100%;margin-top:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:16px;font-weight:700;border-radius:14px;padding:13px}
+#act .actbtn.go{background:#c9a227;border-color:#c9a227;color:#14284b}
+#act_w{position:fixed;inset:0;z-index:310;background:rgba(5,10,25,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#act_w.on{display:flex}
+#act_w .actw{background:#fff;color:#1c2a44;border-radius:18px;padding:18px;max-width:380px;width:100%;margin:auto;text-align:start}
+#act_w p{font-size:14px;line-height:1.7;margin:0 0 10px}
+#act_w .actbox{border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7;margin-top:8px}
+#act_w .actbox.ok{background:#e8f6ec;border:1px solid #9fd5ae}#act_w .actbox.no{background:#f1f3f8;border:1px solid #cfd6e4}
+#act_w .actbox.warn{background:#fff1ee;border:1px solid #f0a99b;color:#8a1f0e}
+#act_w .actcode{font-family:ui-monospace,Menlo,monospace;font-weight:800;background:#fff;border:1px solid #9fd5ae;color:#14284b}
+#act_w .actchk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;font-weight:700;line-height:1.6}
+#act_w .actchk input{width:20px;height:20px;margin-top:3px;flex:none}
+`;document.head.appendChild(st);
+const d=document.createElement('div');d.id='act';document.body.appendChild(d);
+if(!actGet()){actPaint();d.classList.add('on');document.body.style.overflow='hidden'}})();
+const _r18=render;render=function(){_r18();wmFoot()};
 
 render();
 </script></body></html>
