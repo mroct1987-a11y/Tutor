@@ -864,7 +864,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v22";',
+'const C="hesaty-v23";',
 'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -2263,6 +2263,77 @@ try{
   WN.en.push({e:'🗂️',t:'Home in three tabs',s:'New in version 22',b:'The <b>Student</b> tab has add student and the student list. The <b>Groups</b> tab has groups (center / online / private) and courses. The <b>Stats</b> tab shows all the numbers at once. Everything else is arranged below, and the settings are merged into fewer boxes without duplicates.'});
 }catch(e){}
 (function(){const h=String(location.hash||'').replace('#','');if(h==='stu'||h==='grp'||h==='stats')hpTab=h})();
+/* ================= v23: lock, about-app and backup cards rearranged ================= */
+(function(){const s=document.createElement('style');s.textContent=`
+.hd .v17ok{display:inline-flex;width:auto;padding:5px 11px;font-size:13px;font-weight:800;gap:6px;white-space:nowrap}
+.appbar h1 small#tn{display:inline-block;font-size:13px;font-weight:700;opacity:.95;margin:0 8px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;color:#fff}
+.row3{display:flex;gap:6px;margin-top:10px;flex-wrap:nowrap}
+.row3>button{flex:1 1 0;min-width:0;padding:10px 4px;font-size:12.5px;line-height:1.25;white-space:normal}
+.row4{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.row4>button{flex:1 1 0;min-width:0;padding:10px 4px;font-size:12.5px;line-height:1.25;white-space:normal}
+.tcrow{display:flex;gap:8px;align-items:flex-end;margin-top:2px}
+.tcrow>div{min-width:0}.tcrow .tcn{flex:1 1 auto}.tcrow .tcc{flex:0 0 110px}
+.tcrow input,.tcrow select{width:100%;max-width:none}
+`;document.head.appendChild(s)})();
+function tn2(){return String(S.teacher||'').trim().split(/\s+/).slice(0,2).join(' ')}
+function setTn1(){S.t1=($('tn1').value||'').trim();S.t2='';S.teacher=S.t1;save();const e=$('tn');if(e)e.textContent=tn2()}
+function homeV23(){
+  const ar=S.lang==='ar';
+  {const e=$('tn');if(e)e.textContent=tn2()}
+  /* ---- app lock: status chip beside the title, 3 buttons in one row ---- */
+  const lk=$('sec-lock');
+  if(lk&&pinOn()){
+    const hd=lk.querySelector('.hd'),ok=lk.querySelector('.v17ok');
+    if(hd&&ok){hd.appendChild(ok);hd.style.display='flex';hd.style.alignItems='center';hd.style.justifyContent='space-between';hd.style.gap='8px'}
+    const rows=[...lk.querySelectorAll('.row')];
+    if(rows.length>1){const r1=rows[0],r2=rows[1];[...r2.querySelectorAll('button')].forEach(b=>r1.appendChild(b));r2.remove();r1.className='row3'}
+    else if(rows[0])rows[0].className='row3';
+    lk.querySelectorAll('.row3 button').forEach(b=>b.classList.remove('fit'));
+  }
+  /* ---- about the app: offline chip, one row of 3 buttons, version line ---- */
+  const app=$('sec-app'),ab=[...document.querySelectorAll('#main>.card,#sec-set>.card')].find(c=>{const h=c.querySelector('.hd h2');return h&&c!==app&&/^عن التطبيق$|^About$/.test(h.textContent.trim())});
+  if(app){
+    const t=T(),http=isHttp();
+    let h='<div class="hd"><h2>📲 '+(ar?'عن التطبيق':'About the app')+'</h2><span class="nstat '+(http?'on':'')+'">'+ic(http?'check':'alert',14)+' '+(http?t.pwaOn:t.pwaOff)+'</span></div>';
+    h+='<div class="hint">'+t.pwaNote+'</div>';
+    h+='<div class="row3"><button onclick="openGuide()">'+t.guideBtn+'</button><button onclick="wnOpen()">✨ '+t.wnBtn+'</button><button onclick="togglePhone()">'+(S.wide?t.phoneOn:t.phoneOff)+'</button></div>';
+    h+='<div class="hint" style="margin-top:10px">'+t.vTxt+' · <span class="chip">'+(isInst()?t.pwaInst:(http?t.pwaHost:t.pwaLocal))+'</span></div>';
+    app.innerHTML=h;
+    if(ab)ab.remove();
+  }
+  /* ---- data and backups ---- */
+  const da=$('sec-data');
+  if(da&&!da.dataset.v23){
+    da.dataset.v23='1';
+    const t=T();
+    const row=[...da.querySelectorAll('.row')].find(r=>r.querySelector('[onclick*="exportJson"]'));
+    if(row){
+      row.className='row4';row.removeAttribute('style');
+      row.innerHTML='<button class="ok" onclick="exportJson()">⬇ '+(ar?'احفظ نسخة':'Save a backup')+'</button>'+
+        '<button onclick="restoreLatest()">↺ '+(ar?'استرجاع آخر نسخة':'Restore last backup')+'</button>'+
+        '<button onclick="$(\'imp\').click()">'+t.imp+'</button>'+
+        '<button onclick="shareBackup()">'+t.bkShare+'</button>';
+      da.querySelectorAll('.row4 button').forEach(b=>b.classList.remove('fit'));
+      /* backup buttons go first, right under the title */
+      const hd=da.querySelector('.hd');if(hd)hd.insertAdjacentElement('afterend',row);
+    }
+    /* one field for the teacher name, currency beside it */
+    const sel=da.querySelector('select[onchange*="S.cur"]'),tr=da.querySelector('.tnrow');
+    if(sel&&tr){
+      const labs=[...da.querySelectorAll('label')];
+      labs.forEach(l=>l.remove());
+      const w=document.createElement('div');w.className='tcrow';
+      w.innerHTML='<div class="tcn"><label>'+(ar?'اسم المعلم':'Teacher name')+'</label><input id="tn1" value="'+esc(S.teacher||((S.t1||'')+' '+(S.t2||'')).trim())+'" placeholder="'+(ar?'اسم المعلم':'Teacher name')+'" oninput="setTn1()"></div>'+
+        '<div class="tcc"><label>'+t.curT+'</label></div>';
+      w.querySelector('.tcc').appendChild(sel);
+      tr.replaceWith(w);
+    }
+  }
+}
+const _r23=render;
+render=function(){_r23();try{homeV23()}catch(e){if(window.console)console.error('v23',e)}};
+Object.assign(TR.ar,{vTxt:'الإصدار 23 — قفل التطبيق وعن التطبيق والنسخ الاحتياطي بترتيب أبسط'});
+Object.assign(TR.en,{vTxt:'Version 23 — app lock, about the app and backups, simpler layout'});
 render();
 </script>
 
