@@ -398,8 +398,6 @@ body{font-weight:600}h1,h2,h3,b,th,.tabbar{font-weight:800}button{font-weight:70
   <h1><span id="logo"></span> <span id="ttl"></span><small id="tn"></small></h1>
   <button class="ib" id="langBtn" onclick="toggleLang()" aria-label="language">EN</button>
   <button class="ib" id="themeBtn" onclick="toggleTheme()" aria-label="theme"></button>
-  <button class="ib" onclick="exportJson()" id="bExp" aria-label="backup">⬇</button>
-  <button class="ib" onclick="$('imp').click()" id="bImp" aria-label="import">⬆</button>
   <input type="file" id="imp" accept=".json,application/json" hidden onchange="importJson(this)">
 </header>
 <main id="main"></main>
@@ -611,7 +609,7 @@ function render(){const t=T();
   document.documentElement.dataset.theme=S.theme||'light';
   $('logo').innerHTML='<img alt="" src="'+ICOLOGO+'" style="width:26px;height:26px;vertical-align:-6px">';$('ttl').textContent=t.tshort||t.ttl;$('langBtn').textContent=S.lang==='ar'?'EN':'ع';$('langBtn').title=t.lang;
   $('themeBtn').innerHTML=ic(S.theme==='dark'?'sun':'moon',20);$('themeBtn').title=S.theme==='dark'?t.light:t.dark;
-  $('bExp').innerHTML=ic('down',20);$('bExp').title=t.exp;$('bImp').innerHTML=ic('up',20);$('bImp').title=t.imp;
+  
   const d=today();
   let tot={paid:0,owe:0,pre:0};
   S.students.forEach(s=>{const c=calc(s);tot.paid+=c.paid;if(c.bal<0)tot.owe-=c.bal;else tot.pre+=c.bal});
@@ -808,7 +806,8 @@ function initManifest(){if(isHttp()){try{
 async function initSW(){if(!isHttp()||!('serviceWorker' in navigator))return;
   try{const r=await fetch('sw.js',{cache:'no-store'});if(!r.ok)return;
     const ct=(r.headers.get('content-type')||'').toLowerCase();if(ct&&!/javascript|ecmascript/.test(ct))return;
-    swReg=await navigator.serviceWorker.register('sw.js',{scope:'./'})}catch(e){swReg=null}}
+    if(navigator.serviceWorker.controller){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
+    swReg=await navigator.serviceWorker.register('sw.js',{scope:'./'});try{swReg.update()}catch(e){}}catch(e){swReg=null}}
 /* ================= time parsing (Arabic + English) ================= */
 function parseTime(str){if(!str)return null;
   let s=String(str).toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
@@ -864,10 +863,13 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v19";',
+'const C="hesaty-v21";',
+'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
-'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp));return res}).catch(()=>caches.match("./"))))});',
+'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;',
+'if(isPage(e.request)){e.respondWith(fetch(e.request,{cache:"no-store"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put("index.html",cp.clone()).then(()=>c.put("./",cp)))}return res}).catch(()=>caches.match("index.html").then(r=>r||caches.match("./"))));return}',
+'e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>caches.match("./"))))});',
 'self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>cs.length?cs[0].focus():self.clients.openWindow("./")))})'
 ].join('\n');
 function dlSW(){const b=new Blob([SW_SRC],{type:'text/javascript'});const a=document.createElement('a');
@@ -2058,5 +2060,41 @@ setInterval(()=>{const a=actGet();if(!a||!a.tdays)return;const st=trTick(a);
 Object.assign(TR.ar,{vTxt:'الإصدار 19 — تفعيل بتجربة مؤقتة وإدخال كود أسهل'});Object.assign(TR.en,{vTxt:'Version 19 — trial activation and easier code entry'});
 const _r18=render;render=function(){_r18();wmFoot()};
 
+render();
+
+/* ===== v21: simpler home order ===== */
+const _r21=render;render=function(){_r21();homeOrder()};
+function homeOrder(){const m=$('main');if(!m)return;const ar=S.lang!=='en',g=id=>$(id);
+  const ov=g('sec-ov');
+  if(ov&&!ov.dataset.v21){ov.dataset.v21='1';const st=ov.querySelector('.stats');
+    if(st){st.classList.add('six');
+      const tdn=todayStudents().length;
+      st.firstElementChild.insertAdjacentHTML('afterend','<div class="stat"><b>'+S.groups.length+'</b>'+(ar?'المجموعات':'Groups')+'</div>');
+      st.insertAdjacentHTML('beforeend','<div class="stat"><b>'+tdn+'</b>'+(ar?'حصص اليوم':'Today')+'</div>')}}
+  let qa=g('sec-quick');
+  if(!qa){qa=document.createElement('div');qa.className='card noprint';qa.id='sec-quick';
+    qa.innerHTML='<div class="row" style="margin:0"><button class="ok" style="flex:1 1 0" onclick="editStudent(null)">+ '+(ar?'إضافة طالب':'Add student')+'</button><button class="g" style="flex:1 1 0" onclick="gForm()">+ '+(ar?'إضافة مجموعة':'Add group')+'</button></div>'}
+  const order=[ov,qa,g('sec-wk'),g('bccard'),
+    g('sec-today'),g('sec-late'),g('sec-col'),g('sec-stats'),g('sec-stu'),g('sec-grp')];
+  /* rest: anything else in main (cards added by later versions), settings pieces last */
+  const set=g('sec-set');
+  const keep=new Set(order.filter(Boolean));
+  const bk=[g('sec-save'),g('sec-data')].filter(Boolean);
+  const bkSet=new Set(bk);
+  let about=null;
+  if(set){const kids=[...set.children];about=kids[kids.length-1]&&/عن التطبيق|About/.test(kids[kids.length-1].textContent)?kids[kids.length-1]:null}
+  const rest=[...m.children].filter(e=>!keep.has(e)&&e!==set);
+  const frag=document.createDocumentFragment();
+  order.filter(Boolean).forEach(e=>frag.appendChild(e));
+  rest.forEach(e=>frag.appendChild(e));
+  if(set){
+    [...set.children].forEach(e=>{if(!bkSet.has(e)&&e!==about)frag.appendChild(e)});
+    bk.forEach(e=>frag.appendChild(e));
+    if(about)frag.appendChild(about);
+    set.remove()}
+  m.appendChild(frag);
+  /* keep an anchor so the Settings tab still scrolls to the backup/settings area */
+  if(!g('sec-set')){const a=document.createElement('div');a.id='sec-set';const f=g('sec-save')||g('sec-data');if(f)f.parentNode.insertBefore(a,f);else m.appendChild(a)}
+}
 render();
 </script></body></html>
