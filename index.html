@@ -864,7 +864,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v18";',
+'const C="hesaty-v19";',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
 'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp));return res}).catch(()=>caches.match("./"))))});',
@@ -1928,7 +1928,7 @@ function maybeWN(){if(wnShown)return;const seen=localStorage.getItem('hesaty_wn'
 if(!pinOn())maybeWN();
 
 /* ---------- 6) copy protection: device-bound activation ---------- */
-/*K*/const ACT_K=[84,108,106,71,78,91,92,84,35,126,20,9,22,44,57,23,7,221,251,231,233,215,254,223];/*K*/
+/*K*/const ACT_K=[63,127,98,108,27,127,111,91,31,32,42,99,82,63,36,51,63,213,248,200,254,227,212,221,212,253,130,153,155,233,182,179];/*K*/
 const ACT_S=String.fromCharCode.apply(null,ACT_K.map((c,i)=>c^(i*7+13)&255));
 const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
 function sha256(m){const K=[];for(let i=2,n=0;n<64;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){K[n++]=(Math.pow(i,1/3)%1*4294967296)|0}}
@@ -1951,15 +1951,43 @@ function devCode(){let c='';try{c=localStorage.getItem(ACT_DEV)||''}catch(e){}
     c='';for(let i=0;i<8;i++)c+=A[r[i]%A.length];try{localStorage.setItem(ACT_DEV,c)}catch(e){}}
   return c}
 function devShow(){const c=devCode();return c.slice(0,4)+'-'+c.slice(4)}
-function actParse(v){v=(v||'').trim();const p=v.split('.'),m=(p[0]||'').toUpperCase().replace(/[^A-Z2-9]/g,'');
-  if(m.length!==10)return null;let wm='';if(p[1])wm=b64d(p.slice(1).join('.'));return{m:m.slice(0,5)+'-'+m.slice(5),wm:wm,raw:p[1]||''}}
+function actParse(v){v=(v||'').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'');
+  const g=/(^|[^A-Za-z0-9])([A-Za-z2-9]{5})\s?-?\s?([A-Za-z2-9]{5})(?![A-Za-z0-9])(?:[ \t]*(\.[A-Za-z0-9_.\-]*))?/.exec(v);
+  if(!g)return null;const m=(g[2]+g[3]).toUpperCase(),rest=(g[4]||'').slice(1);
+  let raw=rest,wm='',td=0;const sg=rest.split('.'),tm=/^T(\d+)$/i.exec(sg[0]);
+  if(tm){td=Math.max(1,Math.min(365,parseInt(tm[1],10)||0));const pl=sg.slice(1).join('.');raw='T'+tm[1]+'.'+pl;wm=pl?b64d(pl):''}
+  else if(rest)wm=b64d(rest);
+  return{m:m.slice(0,5)+'-'+m.slice(5),wm:wm,raw:raw,tdays:td}}
 function actOk(a){return !!a&&actMac(ACT_S,devCode(),a.raw)===a.m}
 function actGet(){try{const o=JSON.parse(localStorage.getItem(ACT_KEY));if(!o)return null;const a=actParse(o.c);return actOk(a)?a:null}catch(e){return null}}
-function actWm(){const a=actGet();if(!a||!a.wm)return null;try{const j=JSON.parse(a.wm);return{n:String(j[0]||''),p:String(j[1]||'')}}catch(e){return null}}
+function actWm(){const a=actGet();if(!a||!a.wm)return null;try{const j=JSON.parse(a.wm);
+  if(Array.isArray(j))return{n:String(j[0]||''),p:String(j[1]||'')};
+  return{n:String(j.n||''),p:String(j.p||'')}}catch(e){return null}}
+const TR_KEY='hesaty_act_tr';
+function dayStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayDiff(a,b){const pa=a.split('-'),pb=b.split('-');return Math.round((Date.UTC(+pb[0],+pb[1]-1,+pb[2])-Date.UTC(+pa[0],+pa[1]-1,+pa[2]))/864e5)}
+function trGet(){try{const o=JSON.parse(localStorage.getItem(TR_KEY));return o&&o.s?o:null}catch(e){return null}}
+function trSet(o){try{if(o)localStorage.setItem(TR_KEY,JSON.stringify(o));else localStorage.removeItem(TR_KEY)}catch(e){}}
+function trTick(a){const today=dayStr(new Date());let st=trGet();if(!st){st={s:today,x:today};trSet(st)}
+  if(st.x<today){st.x=today;trSet(st)}
+  const back=st.x>today,eff=back?st.x:today;
+  return{start:st.s,eff:eff,back:back,left:a.tdays-dayDiff(st.s,eff)}}
+function trTxt(n){const ar=S.lang!=='en';return ar?(n===1?'نسخة تجريبية: تنتهي النهاردة':n===2?'نسخة تجريبية: تنتهي بعد يومين':'نسخة تجريبية: تنتهي بعد '+n+' أيام'):(n===1?'Trial version: ends today':'Trial version: ends in '+n+' days')}
+function trBanner(st){let b=$('trbar');const ab=document.querySelector('.appbar');
+  if(!b){b=document.createElement('div');b.id='trbar';b.className='noprint';if(ab&&ab.parentNode)ab.parentNode.insertBefore(b,ab.nextSibling);else document.body.appendChild(b)}
+  b.style.top=(ab?ab.offsetHeight:0)+'px';b.textContent='⏳ '+trTxt(st.left)}
+function trUnbar(){const b=$('trbar');if(b)b.remove()}
 function actTry(){const ar=S.lang!=='en',v=$('act_in').value,a=actParse(v),msg=$('act_msg');
   if(!actOk(a)){msg.textContent=ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone';return}
-  try{localStorage.setItem(ACT_KEY,JSON.stringify({c:v.trim()}))}catch(e){}
-  $('act').classList.remove('on');document.body.style.overflow='';render();wmFoot();toast(ar?'تم التفعيل ✓':'Activated ✓');maybeWN()}
+  const cur=actGet();
+  if(a.tdays){
+    if(cur&&!cur.tdays){msg.textContent=ar?'التطبيق مفعّل بالفعل ✓':'The app is already activated ✓';return}
+    if(trGet()){msg.textContent=ar?'فترة التجربة اتستخدمت على الموبايل ده قبل كده — اطلب كود التفعيل الكامل':'The trial was already used on this phone - ask for the full activation code';return}
+    const t0=dayStr(new Date());trSet({s:t0,x:t0})}
+  try{localStorage.setItem(ACT_KEY,JSON.stringify({c:a.m+(a.raw?'.'+a.raw:'')}))}catch(e){}
+  $('act').classList.remove('on');document.body.style.overflow='';render();wmFoot();
+  if(a.tdays){trBanner(trTick(a));toast(ar?'اتفعّلت النسخة التجريبية ✓':'Trial activated ✓')}
+  else toast(ar?'تم التفعيل ✓':'Activated ✓');maybeWN()}
 function actWarn(){const ar=S.lang!=='en';$('act_w').classList.add('on');actWarnPaint()}
 function actWarnPaint(){const ar=S.lang!=='en',full=$('act_full')&&$('act_full').checked,b=$('act_wb');
   b.innerHTML=`<p>${ar?'هيتفتح واتساب برسالة جاهزة ليك أنت تراجعها وتبعتها بنفسك، ومفيش حاجة بتتبعت من التطبيق نفسه.':'WhatsApp will open with a ready message that you review and send yourself. The app itself sends nothing.'}</p>
@@ -1975,14 +2003,16 @@ function actSend(){const ar=S.lang!=='en',full=$('act_full').checked;
   $('act_w').classList.remove('on');
   window.open('https://wa.me/'+ACT_WA+'?text='+encodeURIComponent(t),'_blank')}
 function actCopy(){const c=devShow();try{navigator.clipboard.writeText(c);toast(S.lang!=='en'?'اتنسخ ✓':'Copied ✓')}catch(e){prompt('',c)}}
-function actPaint(){const ar=S.lang!=='en';$('act').innerHTML=`<div class="lkbox">
+function actPaint(exp){const ar=S.lang!=='en';$('act').innerHTML=`<div class="lkbox">
   <div class="lklogo"><img alt="" src="${ICOLOGO}" style="width:52px;height:52px"></div>
-  <b class="lkt">${ar?'محفظة المعلم':'Teacher Wallet'}</b><small>${ar?'التطبيق محتاج تفعيل على الموبايل ده':'This phone needs to be activated'}</small>
+  <b class="lkt">${ar?'محفظة المعلم':'Teacher Wallet'}</b>
+  ${exp?`<div class="lkexp">⏳ ${ar?'انتهت الفترة التجريبية':'The trial period has ended'}</div>`:''}
+  <small>${exp?(ar?'للاستمرار، ابعت كود الجهاز على واتساب للرقم 01229080711 واطلب كود التفعيل الكامل':'To continue, send the device code on WhatsApp to 01229080711 and ask for the full activation code'):(ar?'التطبيق محتاج تفعيل على الموبايل ده':'This phone needs to be activated')}</small>
   <div class="lksub">${ar?'كود الجهاز':'Device code'}</div>
   <div class="actcode" dir="ltr" onclick="actCopy()">${devShow()}</div>
   <button class="actbtn" onclick="actWarn()">${ar?'إرسال الكود على واتساب':'Send the code on WhatsApp'}</button>
   <div class="lksub" style="margin-top:18px">${ar?'اكتب كود التفعيل اللي وصلك':'Enter the activation code you received'}</div>
-  <input id="act_in" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" onkeydown="if(event.key==='Enter')actTry()">
+  <input id="act_in" dir="ltr" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" onkeydown="if(event.key==='Enter')actTry()">
   <div class="lkmsg" id="act_msg"></div>
   <button class="actbtn go" onclick="actTry()">${ar?'تفعيل':'Activate'}</button>
  </div>
@@ -2014,9 +2044,18 @@ function wmFoot(){const w=actWm();let f=$('wmfoot');
 #act_w .actcode{font-family:ui-monospace,Menlo,monospace;font-weight:800;background:#fff;border:1px solid #9fd5ae;color:#14284b}
 #act_w .actchk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;font-weight:700;line-height:1.6}
 #act_w .actchk input{width:20px;height:20px;margin-top:3px;flex:none}
+#act .lkexp{display:inline-block;background:#c9a227;color:#14284b;font-weight:800;font-size:14.5px;border-radius:12px;padding:8px 14px;margin-top:12px}
+#trbar{position:sticky;z-index:39;background:#c9a227;color:#14284b;text-align:center;font-weight:800;font-size:13.5px;padding:8px 12px;box-shadow:0 2px 8px #0002;border-radius:0 0 14px 14px}
 `;document.head.appendChild(st);
 const d=document.createElement('div');d.id='act';document.body.appendChild(d);
-if(!actGet()){actPaint();d.classList.add('on');document.body.style.overflow='hidden'}})();
+const a0=actGet();let lk=!a0,exp=false,t0=null;
+if(a0&&a0.tdays){t0=trTick(a0);if(t0.left<=0){lk=true;exp=true}}
+if(lk){actPaint(exp);d.classList.add('on');document.body.style.overflow='hidden'}
+else if(t0)trBanner(t0)})();
+setInterval(()=>{const a=actGet();if(!a||!a.tdays)return;const st=trTick(a);
+  if(st.left<=0){trUnbar();actPaint(true);$('act').classList.add('on');document.body.style.overflow='hidden'}
+  else trBanner(st)},60000);
+Object.assign(TR.ar,{vTxt:'الإصدار 19 — تفعيل بتجربة مؤقتة وإدخال كود أسهل'});Object.assign(TR.en,{vTxt:'Version 19 — trial activation and easier code entry'});
 const _r18=render;render=function(){_r18();wmFoot()};
 
 render();
