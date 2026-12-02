@@ -914,14 +914,45 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v44";',
-'const isPage=r=>r.mode==="navigate"||/\\/(index|parent)\\.html$/.test(new URL(r.url).pathname);',
-'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png","parent.html","parent.webmanifest","parent-icon-192.png","parent-icon-512.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
-'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
-'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;',
-'if(isPage(e.request)){const K=/\\/parent\\.html$/.test(new URL(e.request.url).pathname)?"parent.html":"index.html";e.respondWith(fetch(e.request,{cache:"no-store"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(K,cp.clone()))}return res}).catch(()=>caches.match(K).then(r=>r||caches.match("index.html"))));return}',
-'e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>caches.match("./"))))});',
-'self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>cs.length?cs[0].focus():self.clients.openWindow("./")))})'
+"const C=\"hesaty-v46\";",
+"const PRE=[\"index.html\",\"parent.html\",\"manifest.webmanifest\",\"icon-192.png\",\"icon-512.png\",\"apple-touch-icon.png\",\"favicon.png\",\"parent.webmanifest\",\"parent-icon-192.png\",\"parent-icon-512.png\"];",
+"const isPage=r=>r.mode===\"navigate\"||/\\/(index|parent)\\.html$/.test(new URL(r.url).pathname);",
+"const keyOf=r=>/\\/parent\\.html$/.test(new URL(r.url).pathname)?\"parent.html\":\"index.html\";",
+"self.addEventListener(\"install\",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(PRE).catch(()=>{})).then(()=>self.skipWaiting()))});",
+"self.addEventListener(\"activate\",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});",
+"function revalidate(cache,key,req){",
+"  return cache.match(key).then(function(hit){",
+"    var h={};",
+"    if(hit){var et=hit.headers.get(\"ETag\"),lm=hit.headers.get(\"Last-Modified\");",
+"      if(et)h[\"If-None-Match\"]=et;else if(lm)h[\"If-Modified-Since\"]=lm}",
+"    return fetch(req,{cache:\"no-store\",headers:h}).then(function(res){",
+"      if(res&&res.status===304)return;",
+"      if(res&&res.ok)return cache.put(key,res.clone());",
+"    }).catch(function(){});",
+"  });",
+"}",
+"self.addEventListener(\"fetch\",e=>{",
+"  if(e.request.method!==\"GET\")return;",
+"  if(isPage(e.request)){",
+"    var key=keyOf(e.request);",
+"    e.respondWith(caches.open(C).then(function(c){",
+"      return c.match(key).then(function(hit){",
+"        if(hit){e.waitUntil(revalidate(c,key,e.request));return hit}",
+"        return fetch(e.request,{cache:\"no-store\"}).then(function(res){",
+"          if(res&&res.ok)c.put(key,res.clone());return res;",
+"        }).catch(function(){return c.match(key).then(function(r){return r||new Response(\"\",{status:503,headers:{\"Content-Type\":\"text/html; charset=utf-8\"}})})});",
+"      });",
+"    }));",
+"    return;",
+"  }",
+"  e.respondWith(caches.match(e.request).then(function(r){",
+"    return r||fetch(e.request).then(function(res){",
+"      if(res&&res.ok){var cp=res.clone();caches.open(C).then(function(c){c.put(e.request,cp)})}",
+"      return res;",
+"    });",
+"  }));",
+"});",
+"self.addEventListener(\"notificationclick\",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:\"window\",includeUncontrolled:true}).then(cs=>cs.length?cs[0].focus():self.clients.openWindow(\"./\")))}) "
 ].join('\n');
 function dlSW(){const b=new Blob([SW_SRC],{type:'text/javascript'});const a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download='sw.js';document.body.appendChild(a);a.click();a.remove();
@@ -4236,6 +4267,88 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
   }catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v44'};
   try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="v45j">
+(function(){
+  if(window.__PARENT)return;
+  function parseNames(v){var out=[],seen={};
+    String(v||'').split(/[\n,،;؛]+/).forEach(function(x){var n=x.replace(/\s+/g,' ').trim();if(!n)return;
+      var k=n.toLowerCase();if(seen[k])return;seen[k]=1;out.push(n.slice(0,60))});
+    return out}
+  window.freeNamesOf=function(g){return (g&&g.freeNames&&g.freeNames.length)?g.freeNames:[]};
+  /* ---- group form: optional free-text students ---- */
+  var _gF=gForm;
+  gForm=function(gid){_gF(gid);
+    try{
+      var g=gid?grp(gid):null;
+      var a=document.getElementById('g_wa')||document.getElementById('g_pl')||document.getElementById('g_n');
+      if(!a)return;
+      var v=freeNamesOf(g).join('\n');
+      a.insertAdjacentHTML('afterend',
+        '<label>'+X('إضافة طلاب (اختياري)','Add students (optional)')+'</label>'+
+        '<textarea id="g_fn" rows="3" placeholder="'+X('اكتب اسم كل طالب في سطر، أو بينهم فاصلة','One student name per line, or separated by a comma')+'">'+esc(v)+'</textarea>'+
+        '<div class="hint">'+X('مش شرط الطالب يكون مسجل في التطبيق. الأسماء دي بتتحفظ مع المجموعة وبتظهر في شاشتها، وبتنزل مع نسخة الاحتياط. لو حبيت تسجلهم كطلاب كاملين استخدم «طالب جديد».',
+          'The student does not have to be registered in the app. These names are saved with the group, show on its screen, and come with the backup. To register them as full students use "New student".')+'</div>');
+    }catch(e){if(window.console)console.error('v45',e)}
+  };
+  var _gS=gSave;
+  gSave=function(gid){
+    var el=document.getElementById('g_fn'),v=el?el.value:null;
+    _gS(gid);
+    try{
+      if(v===null||(el&&el.isConnected))return;
+      var g=gid?grp(gid):S.groups[S.groups.length-1];if(!g)return;
+      var names=parseNames(v);
+      if(names.length)g.freeNames=names;else delete g.freeNames;
+      save();render();openGroup(g.id);
+    }catch(e){if(window.console)console.error('v45',e)}
+  };
+  /* ---- group screen: show the free names ---- */
+  var _oG=openGroup;
+  openGroup=function(gid){_oG(gid);
+    try{
+      var g=grp(gid),names=freeNamesOf(g);if(!names.length)return;
+      var m=document.getElementById('mbody');if(!m)return;
+      var box=document.createElement('div');box.className='v45free';
+      box.innerHTML='<span class="sub">'+X('إضافة طلاب (اختياري)','Add students (optional)')+' ('+names.length+')</span>'+
+        '<div class="hint" style="margin:2px 0 6px">'+X('أسماء متسجلة في المجموعة بس، مش طلاب في التطبيق.','Names kept with the group only, not students in the app.')+'</div>'+
+        names.map(function(n){return '<div class="mrow"><b>'+esc(n)+'</b></div>'}).join('');
+      var subs=[].slice.call(m.querySelectorAll('span.sub'));
+      var tests=subs.filter(function(e){return /الاختبارات|Tests/.test(e.textContent)})[0];
+      if(tests&&tests.parentNode===m)m.insertBefore(box,tests);else m.appendChild(box);
+    }catch(e){if(window.console)console.error('v45',e)}
+  };
+  try{
+    TR.ar.vTxt='الإصدار 45 — إضافة طلاب اختياري في المجموعة';
+    TR.en.vTxt='Version 45 — optional extra students on a group';
+    WN.ar.push({e:'👥',t:'إضافة طلاب (اختياري)',s:'جديد في الإصدار 45',b:'في شاشة المجموعة بقى فيه بند «إضافة طلاب (اختياري)»: تكتب فيه أسماء طلاب المجموعة كلهم، كل اسم في سطر أو بينهم فاصلة، من غير ما تسجلهم في التطبيق. الأسماء بتتحفظ مع المجموعة، وبتظهر في شاشتها، وبتنزل مع نسخة الاحتياط. جروب الواتس وطلاب التطبيق زي ما هم.'});
+    WN.en.push({e:'👥',t:'Add students (optional)',s:'New in version 45',b:'The group screen now has an "Add students (optional)" field: type the group\'s students there, one name per line or separated by commas, without registering them in the app. The names are saved with the group, show on its screen, and come with the backup. The WhatsApp group link and the app\'s own students are unchanged.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v45'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="v46j">
+(function(){
+  if(window.__PARENT)return;
+  try{
+    TR.ar.vTxt='الإصدار 1.0.0 — فتح أسرع من الكاش';
+    TR.en.vTxt='Version 1.0.0 — faster launch from the cache';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.0.0'};
+  try{v28Foot()}catch(e){}
+  /* the About card's version line (v27about) is hidden since v27; add a visible version line with the current vTxt */
+  function v46About(){try{
+    var app=document.getElementById('sec-app');if(!app)return;
+    var n=document.getElementById('v46ver');
+    if(!n){n=document.createElement('div');n.id='v46ver';
+      n.style.cssText='text-align:center;font-weight:800;font-size:13px;color:var(--mut);margin-top:10px;letter-spacing:.3px';
+      app.appendChild(n);}
+    n.textContent=T().vTxt;
+  }catch(e){}}
+  var _r46=window.render;window.render=function(){_r46();v46About()};
+  v46About();
 })();
 </script>
 </body></html>
