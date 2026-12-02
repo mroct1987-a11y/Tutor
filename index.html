@@ -2052,7 +2052,7 @@ function maybeWN(){if(wnShown)return;const seen=localStorage.getItem('hesaty_wn'
 if(!pinOn())maybeWN();
 
 /* ---------- 6) copy protection: device-bound activation ---------- */
-const ACT_API='https://lively-heart-5cb0.mr-oct-1987.workers.dev/activate';/*ضع رابط الـ Worker هنا*/ const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
+const ACT_API='https://orange-voice-a5a4.mr-oct-1987.workers.dev/activate';/*ضع رابط الـ Worker هنا*/ const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
 function sha256(m){const K=[];for(let i=2,n=0;n<64;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){K[n++]=(Math.pow(i,1/3)%1*4294967296)|0}}
 let H=[];for(let i=2,n=0;n<8;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){H[n++]=(Math.pow(i,.5)%1*4294967296)|0}}
 const l=m.length;const w=new Array(((l+9+63)>>6)<<4).fill(0);for(let i=0;i<l;i++)w[i>>2]|=m[i]<<(24-(i&3)*8);w[l>>2]|=128<<(24-(l&3)*8);w[w.length-1]=l*8;
