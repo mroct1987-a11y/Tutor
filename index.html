@@ -525,10 +525,32 @@ mMsg:(n,mo,p,a,cn,due,rest,c,tn)=>`Hello 🌸\nReport for ${n} — ${mo}:\n✔ P
 shareFail:'Image downloaded, send it from your gallery'});
 /* ---------- state ---------- */
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.students)S={students:[],records:[],payments:[],notes:[],cur:null,lang:'ar'};
+if(!S||(!S.students&&!Array.isArray(S.teachers)))S={students:[],records:[],payments:[],notes:[],cur:null,lang:'ar'};
 if(!S.lang)S.lang='ar';
 if(!S.theme)S.theme=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
-function norm(){if(!S.notify||typeof S.notify!=='object')S.notify={};if(typeof S.notify.onOpen!=='boolean')S.notify.onOpen=true;
+/* ---- v36: multi-teacher data layer. S.teachers[i].d holds each teacher's data; the old S.students etc. are accessors on the active teacher ---- */
+const PK=['students','records','payments','notes','groups','exp','exams','bc','t1','t2'],PKA=['students','records','payments','notes','groups','exp','exams'],PRE36='tutor_ledger_pre36';
+const hasK=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function actT(o){const a=o.teachers;let t=a.find(x=>x&&x.id===o.tcur);if(!t){t=a[0];o.tcur=t.id}return t}
+function wireS(){
+  if(!S||typeof S!=='object')return;
+  if(!Array.isArray(S.teachers)||!S.teachers.length){
+    const d={};let had=false;
+    try{if(!localStorage.getItem(PRE36)&&(S.students&&S.students.length||S.groups&&S.groups.length||S.payments&&S.payments.length))localStorage.setItem(PRE36,JSON.stringify(S))}catch(e){}
+    PK.forEach(k=>{if(hasK(S,k)){d[k]=S[k];delete S[k]}});
+    const nm=(typeof S.teacher==='string'&&S.teacher.trim())||((d.t1||'')+' '+(d.t2||'')).trim();delete S.teacher;
+    had=!!((d.students&&d.students.length)||(d.groups&&d.groups.length)||(d.payments&&d.payments.length)||(d.records&&d.records.length));
+    S.teachers=[{id:'t'+Date.now().toString(36),name:nm,d}];S.tcur=S.teachers[0].id;
+    if(had)S.v36note={n:(d.students||[]).length,g:(d.groups||[]).length,s:(d.records||[]).length,p:(d.payments||[]).length}}
+  S.teachers=S.teachers.filter(t=>t&&typeof t==='object');
+  S.teachers.forEach((t,i)=>{if(!t.id)t.id='t'+Date.now().toString(36)+i;if(typeof t.name!=='string')t.name='';
+    if(!t.d||typeof t.d!=='object')t.d={};PKA.forEach(k=>{if(!Array.isArray(t.d[k]))t.d[k]=[]});
+    if(typeof t.d.t1!=='string'){const p=t.name.trim().split(/\s+/);t.d.t1=p[0]||'';t.d.t2=p.slice(1).join(' ')}if(typeof t.d.t2!=='string')t.d.t2=''});
+  if(!S.teachers.length)S.teachers=[{id:'t'+Date.now().toString(36),name:'',d:{}}],S.teachers[0].d={students:[],records:[],payments:[],notes:[],groups:[],exp:[],exams:[],t1:'',t2:''};
+  if(!S.teachers.some(t=>t.id===S.tcur))S.tcur=S.teachers[0].id;
+  PK.forEach(k=>Object.defineProperty(S,k,{get(){return actT(this).d[k]},set(v){actT(this).d[k]=v},configurable:true,enumerable:false}));
+  Object.defineProperty(S,'teacher',{get(){return actT(this).name},set(v){actT(this).name=String(v==null?'':v)},configurable:true,enumerable:false})}
+function norm(){wireS();if(!S.notify||typeof S.notify!=='object')S.notify={};if(typeof S.notify.onOpen!=='boolean')S.notify.onOpen=true;
   if(typeof S.notify.remind!=='boolean')S.notify.remind=true;if(!+S.notify.lead)S.notify.lead=15;
   if(!Array.isArray(S.students))S.students=[];if(!Array.isArray(S.records))S.records=[];if(!Array.isArray(S.payments))S.payments=[];if(!Array.isArray(S.notes))S.notes=[];if(S.stuView!=='grid'&&S.stuView!=='list')S.stuView='grid';if(S.wkView!=='grid'&&S.wkView!=='rows')S.wkView='grid';if(typeof S.teacher!=='string')S.teacher='';if(typeof S.t1!=='string'){const p=S.teacher.trim().split(/\s+/);S.t1=p[0]||'';S.t2=p.slice(1).join(' ')}}
 norm();
@@ -561,7 +583,7 @@ function snapshot(){try{
 function backups(){try{const l=JSON.parse(localStorage.getItem(BK))||[];return Array.isArray(l)?l:[]}catch(e){return[]}}
 function restoreBk(d){const b=backups().find(x=>x.d===d);if(!b)return;
   if(!confirm(T().snapConf))return;
-  try{const o=JSON.parse(b.data);if(!o||!o.students)throw 0;S=o;norm();save();sel=null;render();closeRep();toast(T().snapDone)}catch(e){alert(T().badFile)}}
+  try{const o=JSON.parse(b.data);if(!o||(!o.students&&!Array.isArray(o.teachers)))throw 0;S=o;norm();save();sel=null;render();closeRep();toast(T().snapDone)}catch(e){alert(T().badFile)}}
 /* ---------- sessions / money ---------- */
 function sessions(s){const m={};
   if(s.start){let d=parse(s.start);const e=parse(today());
@@ -769,7 +791,7 @@ async function exportJson(){const b=new Blob([JSON.stringify(S,null,1)],{type:'a
   const r=await saveFileAs(b,bkName());if(r==='abort')return;
   S.lastBackup=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}toast(T().saved)}
 function importJson(i){const f=i.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.students)throw 0;
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||(!d.students&&!Array.isArray(d.teachers)))throw 0;
     if(confirm(T().confImp)){S=d;if(!S.lang)S.lang='ar';norm();save();sel=null;closeRep();render();toast(T().saved)}}
     catch(e){alert(T().badFile)}};
   r.readAsText(f);i.value=''}
@@ -868,7 +890,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v34";',
+'const C="hesaty-v36";',
 'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -1900,7 +1922,7 @@ function lockRecover(){const ar=S.lang==='ar',o=lockGet(),v=($('lk_rc').value||'
   else alert(ar?'كود غلط':'Wrong code')}
 function lockRestoreFile(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
   inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();
-    r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!d.students)throw 0;
+    r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||(!d.students&&!Array.isArray(d.teachers)))throw 0;
       S=d;if(!S.lang)S.lang='ar';norm();lockSet(null);save();closeM();lockHide();render();
       toast(S.lang==='ar'?'تم الاسترجاع ✓':'Restored ✓');maybeWN()}
       catch(e){alert(S.lang==='ar'?'ملف غير صالح':'Invalid file')}};r.readAsText(f)};
@@ -3022,6 +3044,219 @@ window.bcCopyLink=function(){var n=waNum(bcGet().phone);
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v34'};
   try{v28Foot()}catch(e){}
   try{TR.ar.vTxt='الإصدار 34 — من «كود الطالب»: ابحث باسم الطالب، شوف كارته، وحمّله صورة';TR.en.vTxt='Version 34 — in Student codes: search a student, see their card, download it as an image'}catch(e){}
+})();
+</script>
+
+<style id="v35">
+/* v35: send a message to the group's WhatsApp through its invite link */
+.q35g{margin-top:12px}
+.q35g>button{width:100%}
+.q35g .hint{margin-top:6px}
+</style>
+<script>
+/* ===== v35: WhatsApp group link — the group button opens the group and copies the message ===== */
+(function(){
+  function waLink(v){var s=String(v||'').trim().replace(/\s+/g,'');
+    if(!s)return'';
+    if(/^https?:\/\//i.test(s))return s;
+    if(/^(chat\.whatsapp\.com|wa\.me|www\.)/i.test(s))return 'https://'+s;
+    return 'https://chat.whatsapp.com/'+s.replace(/^\/+/,'')}
+  function openLink(u){var a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+  /* group form: one more field, right under the center/room field */
+  var _gForm=gForm;
+  gForm=function(gid){
+    _gForm(gid);
+    try{
+      var g=gid?grp(gid):null,pl=document.getElementById('g_pl');
+      if(!pl)return;
+      pl.insertAdjacentHTML('afterend',
+        '<label>'+X('لينك جروب الواتساب','WhatsApp group link')+'</label>'+
+        '<input id="g_wa" dir="ltr" inputmode="url" autocomplete="off" value="'+esc((g&&g.wa)||'')+'" placeholder="https://chat.whatsapp.com/…">'+
+        '<div class="hint">'+X('اللينك بيفتح الجروب بس. الرسالة بتتنسخ لوحدها وانت بتلصقها في الجروب.','The link only opens the group. The message is copied for you to paste in the group.')+'</div>');
+    }catch(e){if(window.console)console.error('v35',e)}
+  };
+  var _gSave=gSave;
+  gSave=function(gid){
+    var el=document.getElementById('g_wa');
+    var wa=el?waLink(el.value):'';
+    _gSave(gid);
+    try{
+      if(el&&el.isConnected)return;           /* the form is still open: nothing was saved */
+      var g=gid?grp(gid):S.groups[S.groups.length-1];
+      if(g){g.wa=wa;save()}
+    }catch(e){if(window.console)console.error('v35',e)}
+  };
+  /* message card: a group button beside the number path */
+  var _msgModal=msgModal;
+  msgModal=function(sid){
+    _msgModal(sid);
+    try{
+      var s=stu(sid);if(!s)return;
+      var g=s.gid?grp(s.gid):null;if(!g)return;
+      var body=document.getElementById('mbody');if(!body)return;
+      var send=body.querySelector('button[onclick="msgSend()"]');if(!send)return;
+      var row=send.closest('.row');if(!row||!row.parentNode)return;
+      var has=!!g.wa;
+      row.insertAdjacentHTML('beforebegin','<div class="q35g">'+
+        (has?'<button class="wa" onclick="msgWaGroup()">💬 '+X('إرسال للمجموعة','Send to group')+'</button>':'')+
+        '<div class="hint">'+(has
+          ?X('بيفتح جروب «','Opens the group "')+esc(g.name)+X('» على واتساب، والرسالة بتتنسخ — الصقها هناك وابعت.','" on WhatsApp and copies the message — paste it there and send.')
+          :X('عايز تبعت للمجموعة؟ حط لينك جروب الواتساب من بيانات المجموعة.','Want to send to the group? Add the WhatsApp group link in the group data.'))+
+        '</div></div>');
+    }catch(e){if(window.console)console.error('v35',e)}
+  };
+  window.msgWaGroup=function(){
+    var s=stu(mgSid);if(!s)return;
+    var g=s.gid?grp(s.gid):null;if(!g||!g.wa)return;
+    var x=$('mg_x').value.trim();if(!x)return;
+    v33Copy(x,X('الجروب اتفتح والرسالة اتنسخت — الصقها في الجروب ✓','Group opened and the message is copied — paste it in the group ✓'),X('انسخ الرسالة من هنا','Copy the message from here'));
+    openLink(g.wa);
+  };
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v35'};
+  try{v28Foot()}catch(e){}
+  try{TR.ar.vTxt='الإصدار 35 — رسالة الحصة الملغية تقدر تروح لجروب الواتساب';TR.en.vTxt='Version 35 — a cancelled session message can go to the WhatsApp group'}catch(e){}
+})();
+</script>
+
+<style id="v36">
+/* v36: school tab, many teachers */
+.tabbar{grid-template-columns:repeat(6,1fr)!important}
+body.phone .tabbar,body.phone .toast,body.phone #rep{width:min(480px,100vw)!important;margin-left:calc(min(480px,100vw)/-2)!important}
+.tabbar button{font-size:10px!important;padding:5px 0!important;margin:2px 1px!important;min-width:0}
+.tabbar button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hseg{grid-template-columns:repeat(4,1fr)!important}
+.hseg button{flex-direction:column;gap:2px!important;font-size:12.5px!important;min-height:54px!important;padding:4px 1px!important}
+.hseg button svg{width:20px;height:20px}
+.tchip{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-weight:800;font-size:13.5px}
+.tchip b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--h)}
+.tchip button{flex:0 0 auto;width:auto;min-height:0;padding:5px 12px;font-size:12.5px}
+.tcard{border:1.5px solid var(--line);border-inline-start:5px solid var(--navy);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--soft);cursor:pointer}
+.tcard.on{border-color:var(--or);border-inline-start-color:var(--or);background:var(--orbg)}
+.tcard .tt{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tcard .tt b{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard .tbadge{flex:0 0 auto;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:20px;background:var(--or);color:#fff;white-space:nowrap}
+.tcard .tsub{color:var(--mut);font-size:13px;margin-top:3px}
+.tcard .tnum{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tcard .tnum span{font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.tcard .tact{display:flex;gap:8px;margin-top:10px}
+.tcard .tact button{flex:1 1 0;min-height:40px;font-size:13px}
+</style>
+<script>
+/* ===== v36: school tab. Each teacher has their own students, groups, sessions, money, exams, card and reports ===== */
+(function(){
+  var ar=function(){return S.lang!=='en'};
+  IC.school='<path d="m2.8 9.2 9.2-4.4 9.2 4.4-9.2 4.4z"/><path d="M6.4 11.3v4.3c0 1.2 2.5 2.6 5.6 2.6s5.6-1.4 5.6-2.6v-4.3"/><path d="M21.2 9.2v5.4"/>';
+  function tName(t,i){return (t.name||'').trim()||X('المدرس '+(i+1),'Teacher '+(i+1))}
+  function tIdx(){var i=S.teachers.findIndex(function(t){return t.id===S.tcur});return i<0?0:i}
+  function withT(id,fn){var old=S.tcur;S.tcur=id;try{return fn()}finally{S.tcur=old}}
+  function tSub(t){var b=t.d.bc||{};return (b.subj||'').trim()}
+  function tPhone(t){var b=t.d.bc||{};return (b.phone||'').trim()}
+  function tTeach(){return S.teachers[tIdx()]}
+  /* the 4th tab */
+  var _seg=segShow;
+  segShow=function(k){
+    hpTab=(k==='grp'||k==='stats'||k==='stu'||k==='school')?k:'stu';
+    var box=$('sec-seg');if(!box)return;
+    box.querySelectorAll('.hseg button').forEach(function(b){var on=b.dataset.p===hpTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
+    box.querySelectorAll('.hp').forEach(function(p){p.hidden=(p.dataset.p!==hpTab)});
+    var cs=box.querySelector('.tchip');if(cs)cs.hidden=(hpTab==='school');
+  };
+  var _tabs=renderTabs;
+  renderTabs=function(){
+    _tabs();
+    var tb=$('tabbar');if(!tb)return;
+    var b=document.createElement('button');b.setAttribute('onclick',"go('seg:school')");b.setAttribute('aria-label',X('المدرسة','School'));
+    b.innerHTML='<i>'+ic('school',23)+'</i>'+X('المدرسة','School');
+    var last=tb.lastElementChild;tb.insertBefore(b,last);
+  };
+  function schoolHtml(){
+    var mo=today().slice(0,7),h='<div class="hd"><h2>🏫 '+X('المدرسة','School')+' ('+S.teachers.length+')</h2></div>'+
+      '<div class="hint">'+X('كل مدرس له طلابه ومجموعاته وحصصه وفلوسه وامتحاناته وكارته. دوس على مدرس عشان تفتح حسابه، وباقي التابات بتعرض المدرس الحالي بس. النسخة الاحتياطية بتشمل كل المدرسين.','Each teacher has their own students, groups, sessions, money, exams and card. Tap a teacher to switch to them; the other tabs show the current teacher only. A backup includes every teacher.')+'</div>';
+    S.teachers.forEach(function(t,i){
+      var on=t.id===S.tcur,inc=withT(t.id,function(){return incomeOf(mo)}),sub=tSub(t),ph=tPhone(t);
+      h+='<div class="tcard '+(on?'on':'')+'" data-tid="'+esc(t.id)+'" onclick="tSwitch(\''+t.id+'\')"><div class="tt"><b>'+esc(tName(t,i))+'</b>'+(on?'<span class="tbadge">✓ '+X('الحالي','Current')+'</span>':'')+'</div>'+
+        ((sub||ph)?'<div class="tsub">'+esc(sub)+(sub&&ph?' · ':'')+(ph?'<span dir="ltr">'+esc(ph)+'</span>':'')+'</div>':'')+
+        '<div class="tnum"><span>👥 '+t.d.students.length+' '+X('طالب','students')+'</span><span>📚 '+t.d.groups.length+' '+X('مجموعة','groups')+'</span><span>💰 '+fmt(inc)+' '+esc(L$())+'</span></div>'+
+        '<div class="tact"><button onclick="event.stopPropagation();tForm(\''+t.id+'\')">'+X('تعديل','Edit')+'</button>'+(on?'':'<button class="ok" onclick="event.stopPropagation();tSwitch(\''+t.id+'\')">'+X('افتح الحساب','Open')+'</button>')+'</div></div>'}); 
+    return h}
+  function injectSchool(){
+    var box=$('sec-seg');if(!box)return;
+    var bar=box.querySelector('.hseg');if(!bar)return;
+    if(!bar.querySelector('[data-p=school]')){
+      var b=document.createElement('button');b.type='button';b.dataset.p='school';b.setAttribute('onclick',"segShow('school')");b.innerHTML=ic('school',20)+' '+X('المدرسة','School');bar.appendChild(b)}
+    ['stu','grp','stats'].forEach(function(k){var b=bar.querySelector('[data-p='+k+']');if(b&&b.firstChild&&b.firstChild.nodeType===1&&b.firstChild.tagName==='svg')b.firstChild.setAttribute('width',20)});
+    var p=box.querySelector('#hp-school');
+    if(!p){p=document.createElement('div');p.className='hp';p.dataset.p='school';p.id='hp-school';box.appendChild(p)}
+    p.innerHTML='';
+    var top=document.createElement('div');top.className='card noprint quick22';top.innerHTML='<div class="row" style="margin:0"><button class="ok" style="flex:1 1 0" onclick="tForm()">+ '+X('إضافة مدرس','Add teacher')+'</button></div>';p.appendChild(top);
+    var c=document.createElement('div');c.className='card noprint';c.id='sec-school';c.innerHTML=schoolHtml();p.appendChild(c);
+    var old=box.querySelector('.tchip');if(old)old.remove();
+    var chip=document.createElement('div');chip.className='tchip noprint';
+    chip.innerHTML='<span>👤</span><b>'+X('المدرس الحالي: ','Current teacher: ')+esc(tName(tTeach(),tIdx()))+'</b><button class="fit" onclick="segShow(\'school\')">'+X('تبديل','Switch')+'</button>';
+    box.insertBefore(chip,box.firstChild);
+    segShow(hpTab);
+  }
+  var _rn=render;
+  render=function(){_rn();try{injectSchool()}catch(e){if(window.console)console.error('v36',e)}
+    try{var e=$('tn');if(e)e.textContent=tn2()}catch(x){}};
+  /* add / edit form, same style as the student form */
+  window.tForm=function(id){
+    var t=id?S.teachers.find(function(x){return x.id===id}):null;if(id&&!t)return;
+    var b=t?(t.d.bc||{}):{};
+    $('mbody').innerHTML='<h2>'+(t?X('تعديل المدرس','Edit teacher'):X('مدرس جديد','New teacher'))+'</h2>'+
+      '<label>'+X('اسم المدرس','Teacher name')+'</label><input id="t_n" value="'+esc(t?t.name:'')+'" autocomplete="name" enterkeyhint="next">'+
+      '<label>'+X('المادة','Subject')+'</label><input id="t_s" value="'+esc(b.subj||'')+'" enterkeyhint="next">'+
+      '<label>'+X('رقم الموبايل (اختياري)','Phone (optional)')+'</label><input id="t_p" type="tel" inputmode="tel" value="'+esc(b.phone||'')+'" autocomplete="tel">'+
+      '<div class="row" style="margin-top:14px"><button class="ok" onclick="tSave(\''+(id||'')+'\')">'+T().save+'</button><button onclick="closeM()">'+T().cancel+'</button>'+
+      (t&&S.teachers.length>1?'<button class="bad fit" onclick="tDel(\''+id+'\')">'+X('حذف المدرس','Delete')+'</button>':'')+'</div>';
+    $('modal').classList.add('show');document.body.style.overflow='hidden';
+    setTimeout(function(){var n=$('t_n');if(n&&!id)n.focus()},120)};
+  window.tSave=function(id){
+    var n=$('t_n').value.trim();if(!n)return alert(X('اكتب اسم المدرس','Enter the teacher name'));
+    var s=$('t_s').value.trim(),p=$('t_p').value.trim(),t;
+    if(id){t=S.teachers.find(function(x){return x.id===id});if(!t)return;
+      var b=t.d.bc&&typeof t.d.bc==='object'?t.d.bc:(t.d.bc={});
+      if(!b.name||b.name===t.name)b.name=n;
+      t.name=n;t.d.t1=n;t.d.t2='';b.subj=s;b.phone=p;
+      ['name','subj','phone','photo'].forEach(function(k){if(typeof b[k]!=='string')b[k]=''})}
+    else{t={id:'t'+uid(),name:n,d:{students:[],records:[],payments:[],notes:[],groups:[],exp:[],exams:[],bc:{name:n,subj:s,phone:p,photo:''},t1:n,t2:''}};
+      S.teachers.push(t)}
+    closeM();save();
+    if(!id){tSwitch(t.id,true);toast(X('اتضاف المدرس ✓','Teacher added ✓'))}else{render();toast(T().saved)}};
+  window.tDel=function(id){
+    if(S.teachers.length<2)return alert(X('لازم يفضل مدرس واحد على الأقل','At least one teacher must remain'));
+    var i=S.teachers.findIndex(function(x){return x.id===id});if(i<0)return;var t=S.teachers[i];
+    var nm=tName(t,i),msg=X('حذف «'+nm+'» وكل بياناته؟\n'+t.d.students.length+' طالب، '+t.d.groups.length+' مجموعة، '+t.d.payments.length+' دفعة.\nمش هينفع ترجّعهم غير من نسخة احتياطية.\n\nللتأكيد اكتب اسم المدرس بالظبط:','Delete "'+nm+'" and all their data?\n'+t.d.students.length+' students, '+t.d.groups.length+' groups, '+t.d.payments.length+' payments.\nThey can only be recovered from a backup.\n\nTo confirm, type the teacher name exactly:');
+    var ans=prompt(msg);if(ans===null)return;
+    if(String(ans).trim()!==nm.trim()){alert(X('الاسم مش مطابق، ماتحذفش حاجة.','The name does not match. Nothing was deleted.'));return}
+    var was=S.tcur===id;S.teachers.splice(i,1);
+    if(was){S.tcur=S.teachers[Math.max(0,i-1)].id;sel=null;q='';try{closeRep()}catch(e){}}
+    closeM();save();render();toast(X('اتحذف المدرس','Teacher deleted'))};
+  window.tSwitch=function(id,quiet){
+    if(!S.teachers.some(function(x){return x.id===id}))return;
+    if(id!==S.tcur){S.tcur=id;sel=null;q='';try{closeRep()}catch(e){}try{closeM()}catch(e){}save()}
+    render();
+    if(!quiet){var t=tTeach();toast(X('المدرس الحالي: ','Current teacher: ')+tName(t,tIdx()))}
+    try{window.scrollTo({top:0})}catch(e){}};
+  /* one clear notice after the migration */
+  function note(){
+    var m=S.v36note;if(!m||!$('modal')||$('modal').classList.contains('show'))return;
+    var t=tTeach();
+    $('mbody').innerHTML='<h2>🏫 '+X('المدرسة: مدرسين متعددين','School: several teachers')+'</h2>'+
+      '<div class="hint" style="font-size:14.5px;line-height:1.8">'+X('بياناتك الحالية كلها اتنقلت تحت مدرس واحد: <b>'+esc(tName(t,tIdx()))+'</b>.<br>👥 '+m.n+' طالب · 📚 '+m.g+' مجموعة · 📅 '+m.s+' حصة مسجّلة · 💰 '+m.p+' دفعة.<br>ولا حاجة اتمسحت. من تاب «المدرسة» تقدر تضيف مدرسين تانيين وتبدّل بينهم.','All your existing data now sits under one teacher: <b>'+esc(tName(t,tIdx()))+'</b>.<br>👥 '+m.n+' students · 📚 '+m.g+' groups · 📅 '+m.s+' recorded sessions · 💰 '+m.p+' payments.<br>Nothing was removed. In the School tab you can add other teachers and switch between them.')+'</div>'+
+      '<div class="row" style="margin-top:14px"><button class="ok" onclick="tNoteOk()">'+X('تمام','OK')+'</button></div>';
+    $('modal').classList.add('show');document.body.style.overflow='hidden'}
+  window.tNoteOk=function(){delete S.v36note;save();closeM()};
+  setTimeout(note,1100);
+  /* changelog */
+  try{
+    TR.ar.vTxt='الإصدار 36 — تاب «المدرسة»: أكتر من مدرس، لكل مدرس حسابه وطلابه وفلوسه';TR.en.vTxt='Version 36 — School tab: several teachers, each with their own students and money';
+    WN.ar.push({e:'🏫',t:'تاب المدرسة',s:'جديد في الإصدار 36',b:'تاب رابع <b>المدرسة</b>: ضيف مدرسين زي ما بتضيف الطلاب، ودوس على المدرس عشان تفتح حسابه. كل مدرس له طلابه ومجموعاته وحصصه ومدفوعاته وامتحاناته وكارته وتقاريره. بياناتك القديمة اتنقلت تحت أول مدرس من غير ما حاجة تضيع.'});
+    WN.en.push({e:'🏫',t:'School tab',s:'New in version 36',b:'A fourth tab, <b>School</b>: add teachers the way you add students and tap one to open their account. Each teacher has their own students, groups, sessions, payments, exams, card and reports. Your existing data moved under the first teacher and nothing was lost.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v36'};
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){if(window.console)console.error('v36',e)}
 })();
 </script>
 
