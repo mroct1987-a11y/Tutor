@@ -2052,9 +2052,7 @@ function maybeWN(){if(wnShown)return;const seen=localStorage.getItem('hesaty_wn'
 if(!pinOn())maybeWN();
 
 /* ---------- 6) copy protection: device-bound activation ---------- */
-/*K*/const ACT_K=[63,127,98,108,27,127,111,91,31,32,42,99,82,63,36,51,63,213,248,200,254,227,212,221,212,253,130,153,155,233,182,179];/*K*/
-const ACT_S=String.fromCharCode.apply(null,ACT_K.map((c,i)=>c^(i*7+13)&255));
-const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
+const ACT_API='https://YOUR-WORKER.workers.dev/activate';/*ضع رابط الـ Worker هنا*/ const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
 function sha256(m){const K=[];for(let i=2,n=0;n<64;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){K[n++]=(Math.pow(i,1/3)%1*4294967296)|0}}
 let H=[];for(let i=2,n=0;n<8;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){H[n++]=(Math.pow(i,.5)%1*4294967296)|0}}
 const l=m.length;const w=new Array(((l+9+63)>>6)<<4).fill(0);for(let i=0;i<l;i++)w[i>>2]|=m[i]<<(24-(i&3)*8);w[l>>2]|=128<<(24-(l&3)*8);w[w.length-1]=l*8;
@@ -2078,12 +2076,12 @@ function devShow(){const c=devCode();return c.slice(0,4)+'-'+c.slice(4)}
 function actParse(v){v=(v||'').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'');
   const g=/(^|[^A-Za-z0-9])([A-Za-z2-9]{5})\s?-?\s?([A-Za-z2-9]{5})(?![A-Za-z0-9])(?:[ \t]*(\.[A-Za-z0-9_.\-]*))?/.exec(v);
   if(!g)return null;const m=(g[2]+g[3]).toUpperCase(),rest=(g[4]||'').slice(1);
-  let raw=rest,wm='',td=0;const sg=rest.split('.'),tm=/^T(\d+)$/i.exec(sg[0]);
+  let raw=rest,wm='',td=0;const sg=rest.split('.'),tm=/^T(\d+)$/i.exec(sg[0]),pm=/^[MYL]\d{0,3}$/i.exec(sg[0]);
   if(tm){td=Math.max(1,Math.min(365,parseInt(tm[1],10)||0));const pl=sg.slice(1).join('.');raw='T'+tm[1]+'.'+pl;wm=pl?b64d(pl):''}
+  else if(pm){const pl=sg.slice(1).join('.');raw=sg[0].toUpperCase()+(pl?'.'+pl:'');wm=pl?b64d(pl):''}
   else if(rest)wm=b64d(rest);
   return{m:m.slice(0,5)+'-'+m.slice(5),wm:wm,raw:raw,tdays:td}}
-function actOk(a){return !!a&&actMac(ACT_S,devCode(),a.raw)===a.m}
-function actGet(){try{const o=JSON.parse(localStorage.getItem(ACT_KEY));if(!o)return null;const a=actParse(o.c);return actOk(a)?a:null}catch(e){return null}}
+function actGet(){try{const o=JSON.parse(localStorage.getItem(ACT_KEY));if(!o)return null;const a=actParse(o.c);if(!a)return null;a.plan=o.plan||'';a.exp=o.exp||'';return a}catch(e){return null}}
 function actWm(){const a=actGet();if(!a||!a.wm)return null;try{const j=JSON.parse(a.wm);
   if(Array.isArray(j))return{n:String(j[0]||''),p:String(j[1]||'')};
   return{n:String(j.n||''),p:String(j.p||'')}}catch(e){return null}}
@@ -2114,16 +2112,21 @@ function v27Ban(st){const ar=S.lang!=='en',ms=v27Left(st);
   return '⏳ '+(ar?'نسخة تجريبية — باقي ':'Trial — ')+'<b>'+v27Cd(ms)+'</b>'}
 function trUnbar(){const b=$('trbar');if(b)b.remove();const ab=document.querySelector('.appbar');if(ab)ab.classList.remove('tri')}
 function actTry(){const ar=S.lang!=='en',v=$('act_in').value,a=actParse(v),msg=$('act_msg');
-  if(!actOk(a)){msg.textContent=ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone';return}
-  const cur=actGet();
-  if(a.tdays){
-    if(cur&&!cur.tdays){msg.textContent=ar?'التطبيق مفعّل بالفعل ✓':'The app is already activated ✓';return}
-    if(trGet()){msg.textContent=ar?'فترة التجربة اتستخدمت على الموبايل ده قبل كده — اطلب كود التفعيل الكامل':'The trial was already used on this phone - ask for the full activation code';return}
-    const t0=dayStr(new Date());trSet({s:t0,x:t0})}
-  try{localStorage.setItem(ACT_KEY,JSON.stringify({c:a.m+(a.raw?'.'+a.raw:'')}))}catch(e){}
-  $('act').classList.remove('on');document.body.style.overflow='';render();wmFoot();
-  if(a.tdays){trBanner(trTick(a));toast(ar?'اتفعّلت النسخة التجريبية ✓':'Trial activated ✓')}
-  else toast(ar?'تم التفعيل ✓':'Activated ✓');maybeWN()}
+  if(!a){msg.textContent=ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone';return}
+  msg.textContent=ar?'جاري التحقق من الكود…':'Checking the code…';
+  const sent=a.m+(a.raw?'.'+a.raw:'');
+  fetch(ACT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode(),code:sent})}).then(r=>r.json()).then(r=>{
+    if(!r||!r.valid){msg.textContent=r&&r.reason==='revoked'?(ar?'التفعيل ده اتوقف — ابعت كود جهازك للمطوّر':'This activation was revoked - send your device code to the developer'):(ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone');return}
+    const cur=actGet();
+    if(a.tdays){
+      if(cur&&!cur.tdays){msg.textContent=ar?'التطبيق مفعّل بالفعل ✓':'The app is already activated ✓';return}
+      if(trGet()){msg.textContent=ar?'فترة التجربة اتستخدمت على الموبايل ده قبل كده — اطلب كود التفعيل الكامل':'The trial was already used on this phone - ask for the full activation code';return}
+      const t0=dayStr(new Date());trSet({s:t0,x:t0})}
+    try{localStorage.setItem(ACT_KEY,JSON.stringify({c:r.code?(r.code+(a.raw?'.'+a.raw:'')):sent,plan:r.plan||'',exp:r.expires||''}))}catch(e){}
+    $('act').classList.remove('on');document.body.style.overflow='';render();wmFoot();
+    if(a.tdays){trBanner(trTick(a));toast(ar?'اتفعّلت النسخة التجريبية ✓':'Trial activated ✓')}
+    else toast(ar?'تم التفعيل ✓':'Activated ✓');maybeWN()
+  }).catch(()=>{msg.textContent=ar?'التفعيل محتاج اتصال بالنت — وصّل النت وجرّب تاني':'Activation needs internet - connect and try again'})}
 function actWarn(){const ar=S.lang!=='en';$('act_w').classList.add('on');actWarnPaint()}
 function actWarnPaint(){const ar=S.lang!=='en',full=$('act_full')&&$('act_full').checked,b=$('act_wb');
   b.innerHTML=`<p>${ar?'هيتفتح واتساب برسالة جاهزة ليك أنت تراجعها وتبعتها بنفسك، ومفيش حاجة بتتبعت من التطبيق نفسه.':'WhatsApp will open with a ready message that you review and send yourself. The app itself sends nothing.'}</p>
@@ -2153,6 +2156,17 @@ function actPaint(exp){const ar=S.lang!=='en';$('act').innerHTML=`<div class="lk
   <button class="actbtn go" onclick="actTry()">${ar?'تفعيل':'Activate'}</button>
  </div>
  <div id="act_w"><div class="actw"><h2>⚠ ${ar?'تنبيه قبل الإرسال':'Before anything is sent'}</h2><div id="act_wb"></div></div></div>`}
+function actRecheck(){try{
+  if(!ACT_API||ACT_API.indexOf('YOUR-WORKER')>=0)return;
+  const o=JSON.parse(localStorage.getItem(ACT_KEY)||'null');if(!o||!o.c)return;
+  fetch(ACT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode(),code:o.c})}).then(r=>r.json()).then(r=>{
+    if(!r)return;
+    if(!r.valid){try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload();return}
+    const a=actParse(o.c);
+    if(r.code&&a&&r.code!==a.m)o.c=r.code+(a.raw?'.'+a.raw:'');
+    o.plan=r.plan||o.plan||'';o.exp=r.expires||'';try{localStorage.setItem(ACT_KEY,JSON.stringify(o))}catch(e){}
+  }).catch(()=>{})
+}catch(e){}}
 function wmFoot(){const w=actWm();let f=$('wmfoot');
   if(!w||(!w.n&&!w.p)){if(f)f.remove();return}
   if(!f){f=document.createElement('div');f.id='wmfoot';f.className='noprint';const c=$('cofoot');if(c)c.parentNode.insertBefore(f,c.nextSibling);else document.body.appendChild(f)}
@@ -2185,9 +2199,10 @@ function wmFoot(){const w=actWm();let f=$('wmfoot');
 `;document.head.appendChild(st);
 const d=document.createElement('div');d.id='act';document.body.appendChild(d);
 const a0=actGet();let lk=!a0,exp=false,t0=null;
+  if(a0&&a0.exp&&a0.exp<dayStr(new Date())){lk=true;exp=true}
 if(a0&&a0.tdays){t0=trTick(a0);if(t0.left<=0){lk=true;exp=true}}
 if(lk){actPaint(exp);d.classList.add('on');document.body.style.overflow='hidden'}
-else if(t0)trBanner(t0)})();
+else if(t0)trBanner(t0)})();try{actRecheck()}catch(e){}
 setInterval(()=>{const a=actGet();if(!a||!a.tdays)return;const st=trTick(a);
   if(st.left<=0){trUnbar();actPaint(true);$('act').classList.add('on');document.body.style.overflow='hidden'}
   else trBanner(st)},60000);
@@ -4366,6 +4381,176 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.0.1'};
   try{v28Foot()}catch(e){}
   try{render()}catch(e){}
+})();
+</script>
+<style id="v102s">
+/* v1.0.2: the footer gets its own themed background strip, readable in both modes */
+#v28top,#cofoot,#wmfoot,#v28ver{background:#f6f2ea!important;color:#4a443a!important;margin-top:0!important;margin-bottom:0!important;padding-top:7px;padding-bottom:7px}
+#cofoot img{background:transparent;padding:0}
+[data-theme=dark] #v28top,[data-theme=dark] #cofoot,[data-theme=dark] #wmfoot,[data-theme=dark] #v28ver{background:#16213a!important;color:#e3e9f2!important}
+[data-theme=dark] #cofoot img{background:rgba(255,255,255,.92);border-radius:9px;padding:3px 8px}
+</style>
+<script id="v102j">
+(function(){
+  if(window.__PARENT)return;
+  try{
+    TR.ar.vTxt='الإصدار 1.0.2 — الفوتر واضح في الوضعين الفاتح والداكن';
+    TR.en.vTxt='Version 1.0.2 — readable footer in light and dark modes';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.0.2'};
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){}
+})();
+</script>
+<script id="v110j">
+(function(){
+  if(window.__PARENT)return;
+  try{
+    TR.ar.vTxt='الإصدار 1.1.0 — التفعيل أصبح عبر السيرفر';
+    TR.en.vTxt='Version 1.1.0 — activation moved to the server';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.0'};
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){}
+})();
+</script>
+<script id="v111j">
+(function(){
+  if(window.__PARENT)return;
+  try{
+    TR.ar.vTxt='الإصدار 1.1.1 — خطط التفعيل: تجريبي / شهر / سنة / دائم';
+    TR.en.vTxt='Version 1.1.1 — activation plans: trial / month / year / lifetime';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.1'};
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){}
+})();
+</script>
+<script id="v112j">
+(function(){
+  if(window.__PARENT)return;
+  /* v1.1.2: five new teacher-card designs (ID-1 54x86mm) fed from app data */
+  BC_T.push(['c1','بلوكات كلاسيك','Blocks'],['c2','داكن رسمي','Dark formal'],['c3','شرايط أكاديمي','Bands'],['c4','بوتيك كريمي','Boutique'],['c5','أخضر تضاريس','Terrain']);
+  const _bcDrawOrig=bcDraw;
+  bcDraw=async function(tpl){
+    tpl=tpl||bcGet().tpl||'classic';
+    if(!/^c[1-5]$/.test(tpl))return _bcDrawOrig(tpl);
+    const b=bcGet(),F='system-ui,Tahoma,Arial,sans-serif';
+    const W=1276,H=2036,kx=v=>v*W/54,ky=v=>v*H/86;
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';
+    const im=await bcImg(b.photo),lg=await bcImg(ICOLOGO);
+    const nm=b.name||X('اسم المعلم','Teacher name'),sj=b.subj||'',ph=b.phone||'';
+    const fit=(s,sz,w,mx)=>{x.font=w+' '+sz+'px '+F;while(x.measureText(s).width>mx&&sz>18){sz-=2;x.font=w+' '+sz+'px '+F}return sz};
+    const T=(s,px,y,sz,w,col,al,mx)=>{sz=fit(s,sz,w,mx||W-140);x.fillStyle=col;x.textAlign=al||'center';x.fillText(s,px,y)};
+    const P=(s,px,y,sz,col,al,mx)=>{x.direction='ltr';T(s,px,y,sz,'700',col,al,mx);x.direction='rtl'};
+    const rr=(a,b2,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b2,w,h,r):x.rect(a,b2,w,h)};
+    const ava=(cx,cy,R,bg,fg)=>{x.fillStyle=bg;x.fillRect(cx-R,cy-R,2*R,2*R);x.fillStyle=fg;x.beginPath();x.arc(cx,cy-R*.3,R*.36,0,7);x.fill();x.beginPath();x.arc(cx,cy+R*.85,R*.68,Math.PI,0);x.fill()};
+    const picC=(cx,cy,R,ring,rw,bg,fg)=>{if(ring){x.beginPath();x.arc(cx,cy,R+(rw||kx(.8)),0,7);x.fillStyle=ring;x.fill()}
+      x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();
+      if(im)x.drawImage(im,cx-R,cy-R,2*R,2*R);else ava(cx,cy,R,bg||'#eef1f5',fg||'#b9c2cf');
+      x.restore()};
+    const bars=(cx,y,h,seed)=>{let px=cx-((seed.length*7)*kx(.16))/2;x.fillStyle='rgba(255,255,255,.92)';
+      for(let i=0;i<seed.length*7;i++){const w=(seed.charCodeAt(i%seed.length)*(i%5+1))%3+1;x.fillRect(px,y,w*kx(.16),h);px+=(w+1.4)*kx(.16)}};
+    if(tpl==='c1'){
+      x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#e7eaef';x.lineWidth=kx(.3);x.strokeRect(0,0,W,H);
+      let g=x.createLinearGradient(0,0,0,ky(21.5));g.addColorStop(0,'#10233D');g.addColorStop(.62,'#1B3A61');g.addColorStop(1,'#2E6E8E');x.fillStyle=g;x.fillRect(0,0,kx(6.1),ky(21.5));
+      g=x.createLinearGradient(0,0,0,ky(21.5));g.addColorStop(0,'#C9A227');g.addColorStop(.55,'#D9B44A');g.addColorStop(1,'#E3C463');x.fillStyle=g;x.fillRect(kx(7.1),0,kx(6.1),ky(21.5));
+      picC(W/2,ky(25)+kx(13),kx(13),null,0);
+      T(nm,W/2,ky(60),ky(5.3),'800','#10233D');
+      if(sj)T(sj,W/2,ky(65.5),ky(2.4),'700','#A87F12');
+      if(ph){P(ph,W/2,H-ky(6.2),ky(2.4),'#10233D','center');T(X('للتواصل','Contact'),W/2,H-ky(3.4),ky(1.9),'600','#7A828E')}
+    }else if(tpl==='c2'){
+      x.fillStyle='#16233A';x.fillRect(0,0,W,H);
+      x.fillStyle='rgba(201,162,39,.16)';
+      for(let ry=0;ry<8;ry++)for(let i=-1;i<12;i++){const bx=kx(i*5+(ry%2?2.5:0)),by=ky(ry*5);
+        x.beginPath();x.moveTo(bx,by);x.lineTo(bx+kx(2.5),by+ky(4));x.lineTo(bx+kx(5),by);x.lineTo(bx+kx(2.5),by-ky(4));x.fill()}
+      picC(W/2,ky(12.5)+kx(12.5),kx(12.5),'#C9A227',kx(.85),'#20334c','#6f8199');
+      x.beginPath();x.arc(W/2,ky(12.5)+kx(12.5),kx(12.5)+kx(1.35),0,7);x.strokeStyle='rgba(201,162,39,.28)';x.lineWidth=kx(.5);x.stroke();
+      T(nm,W/2,ky(48.5),ky(4.5),'800','#fff');
+      if(sj)T(sj,W/2,ky(53.5),ky(2.25),'700','#C9A227');
+      if(ph){x.strokeStyle='rgba(255,255,255,.13)';x.lineWidth=kx(.15);x.beginPath();x.moveTo(kx(5),ky(60));x.lineTo(W-kx(5),ky(60));x.stroke();
+        T(X('الهاتف','Phone'),W-kx(5),ky(58.6),ky(1.95),'700','#C9A227','right');P(ph,kx(5),ky(58.6),ky(2.2),'#EAF0F7','left')}
+      T('محفظة المعلم',W/2,H-ky(11),ky(1.95),'700','#C9A227');
+      x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=kx(.18);x.beginPath();x.moveTo(W/2-kx(12.5),H-ky(5.3));x.lineTo(W/2+kx(12.5),H-ky(5.3));x.stroke();
+      T(X('التوقيع','Signature'),W/2,H-ky(3.4),ky(1.8),'600','#93A1B4');
+    }else if(tpl==='c3'){
+      x.fillStyle='#fff';x.fillRect(0,0,W,H);
+      x.fillStyle='#10233D';x.fillRect(0,0,W,ky(10));
+      if(lg){const hh=ky(6.5),ww=hh*lg.width/lg.height;x.drawImage(lg,W/2-ww/2,ky(1.7),ww,hh)}else T('محفظة المعلم',W/2,ky(6.6),ky(2.5),'700','#fff');
+      let g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#B8901F');g.addColorStop(.22,'#C9A227');g.addColorStop(.5,'#E3C463');g.addColorStop(.78,'#C9A227');g.addColorStop(1,'#B8901F');
+      x.fillStyle=g;x.fillRect(0,ky(28.5),W,ky(5.4));
+      picC(W/2,ky(15.5)+kx(11.75),kx(11.75),'#fff',kx(.55));
+      T(nm,W/2,ky(48),ky(4.3),'800','#A87F12');
+      if(sj)T(sj,W/2,ky(52.6),ky(2.15),'700','#41506A');
+      if(ph){x.strokeStyle='#d5dbe4';x.lineWidth=kx(.12);x.setLineDash([kx(.4),kx(.4)]);x.beginPath();x.moveTo(kx(5.5),ky(60.5));x.lineTo(W-kx(5.5),ky(60.5));x.stroke();x.setLineDash([]);
+        T(X('الهاتف','Phone'),W-kx(5.5),ky(59),ky(1.9),'700','#7A828E','right');P(ph,kx(5.5),ky(59),ky(2.1),'#10233D','left')}
+      x.fillStyle='#C9A227';x.fillRect(0,ky(72.9),W,ky(2.2));
+      x.fillStyle='#10233D';x.fillRect(0,ky(75.1),W,H-ky(75.1));
+      if(ph){bars(W/2,ky(77.5),ky(6),ph);P(ph,W/2,ky(85),ky(1.9),'#DCE4EE','center')}
+      else if(lg){const hh=ky(6),ww=hh*lg.width/lg.height;x.drawImage(lg,W/2-ww/2,ky(77.5),ww,hh)}
+    }else if(tpl==='c4'){
+      x.fillStyle='#FBF8F2';x.fillRect(0,0,W,H);
+      x.strokeStyle='rgba(160,150,130,.35)';x.lineWidth=kx(.12);
+      for(let i=0;i<6;i++){x.beginPath();x.moveTo(0,ky(14+i*13));x.bezierCurveTo(W*.3,ky(10+i*13),W*.7,ky(18+i*13),W,ky(13+i*13));x.stroke()}
+      x.fillStyle='#10233D';rr(W/2-kx(16.5),ky(4.2),kx(33),ky(10.5),kx(.9));x.fill();
+      if(lg){const hh=ky(8),ww=Math.min(kx(29),hh*lg.width/lg.height);x.drawImage(lg,W/2-ww/2,ky(5.4),ww,hh* (ww===Math.min(kx(29),hh*lg.width/lg.height)?hh/(hh):1))}
+      else{T('محفظة المعلم',W/2,ky(8.6),ky(2.45),'700','#fff')}
+      picC(W/2,ky(20)+kx(13),kx(13),'#C9A227',kx(1.5),'#f0ece4','#c9bda8');
+      T(nm,W/2,ky(52.5),ky(4.4),'800','#9C7A16');
+      if(sj)T(sj,W/2,ky(57.4),ky(2.2),'700','#41506A');
+      if(ph)P(ph,W/2,ky(65.5),ky(2.05),'#41506A','center');
+      x.fillStyle='#10233D';x.fillRect(0,H-ky(12.5),W,ky(12.5));
+      if(ph){T(X('الهاتف','Phone'),W/2+kx(10),H-ky(8.2),ky(2),'700','#C9A227','center');P(ph,W/2-kx(8),H-ky(8.2),ky(2),'#fff','center')}
+      T('محفظة المعلم',W/2,H-ky(3.6),ky(1.9),'600','#C9D3E0');
+    }else if(tpl==='c5'){
+      x.fillStyle='#0F3A2E';x.fillRect(0,0,W,H);
+      x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=kx(.15);
+      for(let i=0;i<8;i++){x.beginPath();x.moveTo(0,ky(8+i*11));x.bezierCurveTo(W*.35,ky(4+i*11),W*.65,ky(12+i*11),W,ky(7+i*11));x.stroke()}
+      T(nm,W/2,ky(14),ky(4.6),'800','#fff');
+      if(sj)T(sj.toUpperCase? sj:sj,W/2,ky(18.5),ky(2),'600','#D9C98A');
+      picC(W/2,ky(38),kx(13),'rgba(255,255,255,.85)',kx(.5),'#e9efec','#9fb3aa');
+      if(ph){T(X('الموبايل','Mobile'),W/2,ky(62),ky(1.9),'600','rgba(255,255,255,.65)');
+        P(ph,W/2,ky(66.5),ky(2.6),'#fff','center');
+        x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=kx(.12);x.beginPath();x.moveTo(kx(9),ky(70));x.lineTo(W-kx(9),ky(70));x.stroke();
+        T(X('واتساب / اتصال','WhatsApp / Call'),W/2,ky(73.5),ky(1.9),'600','rgba(255,255,255,.65)')}
+      T('محفظة المعلم',W/2,H-ky(4),ky(1.9),'700','#D9C98A');
+    }
+    return c;
+  };
+  /* v29 cached previews captured the original draw; rebind them to the new one */
+  (function(){
+    const cache={sig:'',thumb:{},full:{}};
+    const sig=()=>{const b=bcGet();return [b.name,b.subj,b.phone,b.school,b.school2,S.lang].join('|')};
+    window.bcThumbs=async function(){
+      const el=document.getElementById('bcpick');if(!el)return;
+      const cur=bcGet().tpl||'classic',s2=sig();
+      if(cache.sig!==s2){cache.sig=s2;cache.thumb={};cache.full={}}
+      let h='';
+      for(const [id,a,e] of BC_T){
+        let u=cache.thumb[id];
+        if(!u){const c=await bcDraw(id);u=c.toDataURL('image/jpeg',.7);cache.thumb[id]=u}
+        h+='<button class="bcth'+(id===cur?' on':'')+'" onclick="bcPick(\''+id+'\')" aria-label="'+X(a,e)+'"><img alt="" src="'+u+'" style="width:'+(id==='wide'?150:100)+'px;display:block;border-radius:8px"><span>'+X(a,e)+'</span></button>';
+      }
+      el.innerHTML=h;
+      const on=el.querySelector('.bcth.on');
+      if(on){const r=on.getBoundingClientRect(),pr=el.getBoundingClientRect();el.scrollLeft+=(r.left-pr.left)-(pr.width-r.width)/2}
+    };
+    window.bcPrev=function(){
+      const e=document.getElementById('bcprev');if(!e)return;
+      const s2=sig(),id=bcGet().tpl||'classic';
+      if(cache.sig!==s2){cache.sig=s2;cache.thumb={};cache.full={}}
+      const hit=cache.full[id];
+      if(hit){e.src=hit;bcThumbs();return}
+      bcDraw().then(function(c){const u=c.toDataURL('image/png');cache.full[id]=u;e.src=u});
+      bcThumbs();
+    };
+  })();
+  try{
+    TR.ar.vTxt='الإصدار 1.1.2 — تصميمات جديدة لبطاقة المعلم';
+    TR.en.vTxt='Version 1.1.2 — new teacher card designs';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.2'};
+  try{v28Foot()}catch(e){}
 })();
 </script>
 </body></html>
