@@ -2892,8 +2892,9 @@ window.bcCopyLink=function(){var n=waNum(bcGet().phone);
 .q34st.on{border-color:var(--or,var(--gold));background:var(--orbg,var(--soft));color:var(--orc,var(--fg))}
 .q34none{font-size:13px;color:var(--mut);padding:4px 2px}
 #q34prev{margin-top:12px}
-#q34prev .row{margin-top:10px}
-#q34prev .row>button{flex:1 1 0}
+.q34acts{display:flex;gap:8px;margin-top:10px}
+.q34acts>button{flex:1 1 0;min-width:0;padding:10px 6px;font-size:13px;line-height:1.25;white-space:normal}
+.q34acts>button svg{flex:0 0 auto}
 </style>
 <script>
 /* ===== v34: search a student in «كود الطالب», preview their QR card, download it ===== */
@@ -2957,7 +2958,7 @@ window.bcCopyLink=function(){var n=waNum(bcGet().phone);
       '<div id="q34cv"></div>'+
       '<div class="qcode">'+stuCode(s)+'</div>'+
       '<div class="qcfoot">'+X('امسك الكارت ده قدام كاميرا التطبيق ويتحضر بضغطة','Hold this card in front of the app camera to mark attendance')+'</div></div>'+
-      '<div class="row"><button class="ok" onclick="q34Save()">'+ic('down',18)+' '+X('تحميل الكارت كصورة','Download card image')+'</button></div>';
+      '<div class="q34acts"><button class="ok" onclick="q34Save()">'+ic('down',18)+' '+X('تحميل الكارت كصورة','Download card image')+'</button>'+'<button class="wa" onclick="q34Wa()">💬 '+X('إرسال الكارت على واتساب','Send card on WhatsApp')+'</button></div>';
     var cv=pv.querySelector('#q34cv');if(cv)cv.appendChild(qrCanvas(qrPayload(s),420));
   }
   function build(){
@@ -2987,6 +2988,29 @@ window.bcCopyLink=function(){var n=waNum(bcGet().phone);
       var r=await saveFileAs(b,nm);
       if(r==='download')toast(T().shareFail);
     },'image/png');
+  };
+  function msg(s){var L=[X('🆔 كارت الطالب','🆔 Student card')];
+    if(s.name)L.push('👤 '+s.name);
+    L.push('🔑 '+stuCode(s));
+    L.push(X('— من تطبيق محفظة المعلم','— from the Teacher Wallet app'));
+    return L.join('\n')}
+  window.q34Wa=async function(){
+    var s=pick?stu(pick):null;
+    if(!s){toast(X('اختار طالب الأول','Pick a student first'));return}
+    await loadLogo();
+    var c=draw(s),txt=msg(s),bl=null;
+    try{
+      bl=await new Promise(function(r){c.toBlob(r,'image/png')});
+      var f=new File([bl],X('كارت-الطالب.png','student-card.png'),{type:'image/png'});
+      if(bl&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:txt});return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+    /* no share sheet (app opened as a local file): save the image, then open WhatsApp with the text */
+    if(bl){
+      var nm='محفظة-المعلم-كارت-'+String(s.name||'').replace(/\s+/g,'_')+'.png';
+      var r=await saveFileAs(bl,nm);
+      if(r==='download')toast(T().shareFail);
+    }
+    waOpen('',txt);
   };
   var _r34=render;
   render=function(){_r34();try{build()}catch(e){if(window.console)console.error('v34',e)}};
