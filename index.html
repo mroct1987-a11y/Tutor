@@ -3917,15 +3917,39 @@ html.pm,html.pm body{background:#f4f6fb!important}
 <script id="v41live">
 (function(){
   if(window.__PARENT)return;
-  var PS_DEF='';  /* the parent server folder, e.g. https://example.infinityfreeapp.com/parent  (set once the folder is uploaded) */
+  var PS_DEF='https://dailyreportmls.free.nf/parent';  /* the parent server folder, e.g. https://example.infinityfreeapp.com/parent  (set once the folder is uploaded) */
   var last={},timer=null,tick=0;
   function psrv(){return String(S.psrv||PS_DEF||'').trim().replace(/\/+$/,'')}
   function hex(n){var a=new Uint8Array(n),s='';crypto.getRandomValues(a);for(var i=0;i<n;i++)s+=('0'+a[i].toString(16)).slice(-2);return s}
   function pkey(){if(!S.pkey){S.pkey=hex(16);save()}return S.pkey}
-  function api(act,body){
-    var u=psrv()+'/parent.php?action='+act;
+  var BR=null,BRW=null,BRN=0,BRP={};
+  function sorigin(){try{return new URL(psrv()).origin}catch(e){return ''}}
+  window.addEventListener('message',function(e){var m=e.data;if(!m||typeof m!=='object')return;
+    if(e.origin!==sorigin())return;
+    if(m.v41==='ready'&&BRW)BRW.res();
+    if(m.v41==='res'&&BRP[m.id]){BRP[m.id](m.j);delete BRP[m.id]}});
+  function bridge(){
+    if(BR&&BR.src!==psrv()){try{BR.f.remove()}catch(e){}BR=null}
+    if(BR&&BR.ok)return BR.p;
+    var f=document.createElement('iframe');f.style.cssText='position:absolute;width:0;height:0;border:0;visibility:hidden';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+    var p=new Promise(function(res){BRW={res:function(){res(f)}};setTimeout(function(){res(null)},7000)});
+    document.body.appendChild(f);f.src=psrv()+'/push.html';
+    BR={p:p,ok:true,src:psrv(),f:f};
+    p.then(function(x){if(!x){BR=null;try{f.remove()}catch(e){}}});
+    return p}
+  function viaBridge(act,body,t){
+    return bridge().then(function(f){
+      if(!f)return null;
+      return new Promise(function(res){var id='m'+(++BRN);BRP[id]=res;setTimeout(function(){if(BRP[id]){delete BRP[id];res(null)}},9000);
+        f.contentWindow.postMessage({act:act,id:id,body:body,t:t},sorigin())})})}
+  function direct(act,body,t){
+    var u=psrv()+'/parent.php?action='+act+(t?'&t='+t:'');
     return fetch(u,body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),keepalive:true}:{cache:'no-store'})
       .then(function(r){return r.json().catch(function(){return{ok:false,error:'BAD_JSON'}})}).catch(function(){return{ok:false,error:'NETWORK'}})}
+  /* same site as the server: direct. Another site (GitHub Pages): through the same-site bridge frame, then direct as a last try */
+  function api(act,body,t){
+    if(sorigin()===location.origin)return direct(act,body,t);
+    return viaBridge(act,body,t).then(function(j){return j||direct(act,body,t)})}
   function sig(p){var q=JSON.parse(JSON.stringify(p));delete q.at;return JSON.stringify(q)}
   function pushOne(s,force){
     if(!psrv()||!s.ptok)return Promise.resolve({ok:false,error:'OFF'});
@@ -3978,9 +4002,8 @@ html.pm,html.pm body{background:#f4f6fb!important}
   window.psSave=function(){S.psrv=($('ps_u').value||'').trim().replace(/\/+$/,'');save();render();toast(X('اتحفظ ✓','Saved ✓'));setTimeout(pushAll,500)};
   window.psTest=function(){var v=($('ps_u').value||'').trim().replace(/\/+$/,'')||psrv(),m=$('ps_m');if(!v){m.textContent=X('اكتب العنوان الأول','Enter the address first');return}
     m.textContent='…';
-    fetch(v+'/parent.php?action=get&t='+'0'.repeat(32),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-      m.textContent=(j&&j.error==='NOT_FOUND')?X('متصل ✓ السيرفر شغال','Connected ✓ the server works'):X('ردّ غير متوقع من السيرفر','Unexpected reply from the server')})
-    .catch(function(){m.textContent=X('مش قادر أوصل للسيرفر','Cannot reach the server')})};
+    var o0=S.psrv;S.psrv=v;api('get',null,'0'.repeat(32)).then(function(j){S.psrv=o0;
+      m.textContent=(j&&j.error==='NOT_FOUND')?X('متصل ✓ السيرفر شغال','Connected ✓ the server works'):X('مش قادر أوصل للسيرفر. اتأكد من العنوان وإن ملفات ولي الأمر مرفوعة جنب بعض.','Cannot reach the server. Check the address and that the parent files are uploaded together.')})};
   var _r2=render;render=function(){_r2();try{MAPADD();window.v41Map&&window.v41Map()}catch(e){console.error('v41live',e)}};
   render();
 })();
