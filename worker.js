@@ -1,5 +1,6 @@
 /* ============================================================
-   محفظة المعلم — Activation Worker (Cloudflare Workers, free plan)
+   محفظة المعلم — Activation Worker (Cloudflare Workers, free plan) — v1.1.2
+   v1.1.2: OPTIONS preflight returns a null-body 204 (a body on 204 threw 1101 on every preflight)
    POST /activate  {device:"XXXX-XXXX", code:"XXXXX-XXXXX[.raw]"}
      raw plan: T<days> تجريبي | M<months> شهر | Y<years> سنة | L دائم
      -> {valid:true, plan:"trial"|"month"|"year"|"lifetime", planLabel, expires:"YYYY-MM-DD"|null, code}
@@ -55,28 +56,42 @@ const PLAN_LABEL = { trial: 'تجريبي', month: 'شهر', year: 'سنة', lif
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function plusDays(n) { return new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); }
 
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400'
+};
+
 function json(o, st) {
+  const status = st || 200;
+  /* 204/304 must have a null body: a body here makes Workers throw and the
+     request fails with a 1101 error (this broke every preflight). */
+  if (status === 204 || status === 304)
+    return new Response(null, { status, headers: CORS });
   return new Response(JSON.stringify(o), {
-    status: st || 200,
-    headers: {
+    status,
+    headers: Object.assign({
       'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
       'Cache-Control': 'no-store'
-    }
+    }, CORS)
   });
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Access-Control-Max-Age': '86400'
-    } });
+    if (req.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '86400'
+        }
+      });
+    }
     if (req.method !== 'POST') return json({ valid: false, reason: 'bad_request' }, 404);
 
     let body;
