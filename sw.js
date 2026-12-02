@@ -1,4 +1,4 @@
-const C="hesaty-v42";
+const C="hesaty-v43";
 const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");
 /* Free hosts can answer with a browser-check page (aes.js) instead of the real file. Never cache that. */
 const isHtml=res=>(res.headers.get("content-type")||"").includes("text/html");

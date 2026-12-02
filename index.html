@@ -914,7 +914,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v42";',
+'const C="hesaty-v43";',
 'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -4038,7 +4038,7 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
   function n2(n){return (Math.round((+n||0)*100)/100).toLocaleString('en-US')}
   function ymd2(s){return '20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6)}
   function draw(D,lang,theme){
-    var P=pal(theme),ar=lang!=='en',W=400,M=14,CW=W-2*M,PAD=14,SC=2,dry=false;
+    var P=pal(theme),ar=lang!=='en',W=400,M=14,CW=W-2*M,PAD=14,SC=2,dry=false,LK=[];
     var FONT='"Segoe UI",Tahoma,Arial,"Noto Sans Arabic",sans-serif';
     function X2(a,e){return ar?a:e}
     function dd(iso){try{return new Date(iso+'T12:00:00').toLocaleDateString(ar?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){return iso}}
@@ -4101,31 +4101,32 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
       var w=D.wa||String(D.tp||'').replace(/\D/g,'');
       if(w){var bw2=(bw-8)/2,h=46;
         var xs=ar?[bx+bw2+8,bx]:[bx,bx+bw2+8];
-        rr(xs[0],yy,bw2,h,P.rBtn,P.call);tx('📞 '+X2('اتصال','Call'),xs[0],bw2,yy+h/2,14.5,800,P.callText,'center');
-        rr(xs[1],yy,bw2,h,P.rBtn,P.wa);tx('💬 '+X2('واتساب','WhatsApp'),xs[1],bw2,yy+h/2,14.5,800,P.waText,'center');yy+=h}
+        rr(xs[0],yy,bw2,h,P.rBtn,P.call);if(!dry)LK.push({x:xs[0],y:yy,w:bw2,h:h,u:'tel:+'+w});tx('📞 '+X2('اتصال','Call'),xs[0],bw2,yy+h/2,14.5,800,P.callText,'center');
+        rr(xs[1],yy,bw2,h,P.rBtn,P.wa);if(!dry)LK.push({x:xs[1],y:yy,w:bw2,h:h,u:'https://wa.me/'+w});tx('💬 '+X2('واتساب','WhatsApp'),xs[1],bw2,yy+h/2,14.5,800,P.waText,'center');yy+=h}
       else{tx(X2('رقم المعلم مش مسجل.','The teacher number is not set.'),bx,bw,yy+6,12.5,600,P.mut,'start');yy+=14}
       return yy-by});
     tx(X2('صفحة للقراءة فقط · محفظة المعلم','Read-only page · Teacher Wallet'),M,CW,y+6,12,600,P.mut,'center');y+=30;
     var out=document.createElement('canvas');out.width=W*SC;out.height=Math.ceil(y*SC);var o=out.getContext('2d');
-    o.fillStyle=P.bg;o.fillRect(0,0,out.width,out.height);o.drawImage(cv,0,0);return out}
+    o.fillStyle=P.bg;o.fillRect(0,0,out.width,out.height);o.drawImage(cv,0,0);out.__links=LK;return out}
   window.pvImage=draw;
   /* ---------- PDF (one page, the image inside) ---------- */
   function pdf(canvas){
     var b64=canvas.toDataURL('image/jpeg',.92).split(',')[1],bin=atob(b64),img=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
-    var w=canvas.width,h=canvas.height,pw=595,ph=Math.round(595*h/w),parts=[],len=0,offs=[];
+    var w=canvas.width,h=canvas.height,pw=595,ph=Math.round(595*h/w),parts=[],len=0,offs=[],k0=pw/(w/2),an=(canvas.__links||[]).filter(function(l){return /^(tel:\+|https:\/\/wa\.me\/)\d*/.test(l.u)});
     function add(x){var u=typeof x==='string'?new Uint8Array(Array.prototype.map.call(x,function(ch){return ch.charCodeAt(0)&255})):x;parts.push(u);len+=u.length}
     function obj(n,body){offs[n]=len;add(n+' 0 obj\n'+body+'\nendobj\n')}
     add('%PDF-1.4\n');
     obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
     obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R'+(an.length?' /Annots ['+an.map(function(_,i){return (6+i)+' 0 R'}).join(' ')+']':'')+' >>');
     offs[4]=len;add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n');add(img);add('\nendstream\nendobj\n');
     var cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
     obj(5,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
-    var xr=len;add('xref\n0 6\n0000000000 65535 f \n');
-    for(var k=1;k<=5;k++)add(('0000000000'+offs[k]).slice(-10)+' 00000 n \n');
-    add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+    an.forEach(function(l,i){var x1=(l.x*k0).toFixed(2),x2=((l.x+l.w)*k0).toFixed(2),y1=(ph-(l.y+l.h)*k0).toFixed(2),y2=(ph-l.y*k0).toFixed(2);obj(6+i,'<< /Type /Annot /Subtype /Link /Rect ['+x1+' '+y1+' '+x2+' '+y2+'] /Border [0 0 0] /A << /S /URI /URI ('+l.u+') >> >>')});
+    var N=6+an.length,xr=len;add('xref\n0 '+N+'\n0000000000 65535 f \n');
+    for(var k=1;k<N;k++)add(('0000000000'+offs[k]).slice(-10)+' 00000 n \n');
+    add('trailer\n<< /Size '+N+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
     return new Blob(parts,{type:'application/pdf'})}
   /* ---------- share dialog ---------- */
   var ST={id:'',lang:'ar',theme:'light',cv:null,url:''};
@@ -4163,11 +4164,13 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
     if(m>-1){var e=h.indexOf('</button>',m)+9;h=h.slice(0,e)+'<button class="ok" onclick="parentShare(\''+s.id+'\')">📤 '+X('شارك شاشة ولي الأمر','Share parent screen')+'</button>'+h.slice(e)}
     return h};
   try{
-    TR.ar.vTxt='الإصدار 42 — شارك شاشة ولي الأمر كصورة أو PDF';TR.en.vTxt='Version 42 — share the parent screen as an image or PDF';
+    TR.ar.vTxt='الإصدار 43 — الـ PDF بزراري اتصال وواتساب شغالين';TR.en.vTxt='Version 43 — PDF with live Call and WhatsApp buttons';
     WN.ar.push({e:'📤',t:'شارك شاشة ولي الأمر',s:'جديد في الإصدار 42',b:'من كارت الطالب دوس «شارك شاشة ولي الأمر»: بتطلع صورة من شاشة ولي الأمر بالظبط (حضور، مدفوعات، درجات، وأزرار التواصل). اختار عربي أو إنجليزي وفاتح أو غامق، وابعتها واتساب أو حمّلها صورة أو PDF. من غير سيرفر ومن غير نت.'});
+    WN.ar.push({e:'📞',t:'PDF تفاعلي',s:'جديد في الإصدار 43',b:'في ملف الـ PDF بتاع شاشة ولي الأمر، زرار «اتصال» و«واتساب» بقوا لينكات بتتضغط فعلاً: الاتصال بيفتح الاتصال برقمك، والواتساب بيفتح محادثة معاك. الصورة لسه صورة عادية، ولينك الواتساب في نص الرسالة.'});
+    WN.en.push({e:'📞',t:'Interactive PDF',s:'New in version 43',b:'In the parent-screen PDF the Call and WhatsApp buttons are now real tappable links: Call dials your number, WhatsApp opens a chat with you. The image stays a plain picture; its WhatsApp link is in the message text.'});
     WN.en.push({e:'📤',t:'Share the parent screen',s:'New in version 42',b:'On the student card tap "Share parent screen": it makes an image of the parent screen exactly as it looks (attendance, payments, grades, contact). Pick Arabic or English, light or dark, then send it on WhatsApp or save it as an image or PDF. No server and no internet needed.'});
   }catch(e){}
-  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v42'};
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v43'};
   try{v28Foot()}catch(e){}
 })();
 </script>
