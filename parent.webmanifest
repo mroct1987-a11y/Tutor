@@ -1,0 +1,20 @@
+{
+ "id": "./parent.html",
+ "name": "متابعة الطالب — محفظة المعلم",
+ "short_name": "متابعة الطالب",
+ "description": "صفحة ولي الأمر: حضور الطالب ومدفوعاته ودرجاته، قراءة فقط.",
+ "start_url": "./parent.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f4f6fb",
+ "theme_color": "#14284b",
+ "dir": "rtl",
+ "lang": "ar",
+ "orientation": "portrait-primary",
+ "categories": ["education"],
+ "icons": [
+  {"src": "parent-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "parent-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "parent-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ]
+}

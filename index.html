@@ -914,12 +914,12 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v43";',
-'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
-'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
+'const C="hesaty-v44";',
+'const isPage=r=>r.mode==="navigate"||/\\/(index|parent)\\.html$/.test(new URL(r.url).pathname);',
+'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png","parent.html","parent.webmanifest","parent-icon-192.png","parent-icon-512.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
 'self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;',
-'if(isPage(e.request)){e.respondWith(fetch(e.request,{cache:"no-store"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put("index.html",cp.clone()).then(()=>c.put("./",cp)))}return res}).catch(()=>caches.match("index.html").then(r=>r||caches.match("./"))));return}',
+'if(isPage(e.request)){const K=/\\/parent\\.html$/.test(new URL(e.request.url).pathname)?"parent.html":"index.html";e.respondWith(fetch(e.request,{cache:"no-store"}).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(K,cp.clone()))}return res}).catch(()=>caches.match(K).then(r=>r||caches.match("index.html"))));return}',
 'e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res&&res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp))}return res}).catch(()=>caches.match("./"))))});',
 'self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>cs.length?cs[0].focus():self.clients.openWindow("./")))})'
 ].join('\n');
@@ -4171,6 +4171,70 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
     WN.en.push({e:'📤',t:'Share the parent screen',s:'New in version 42',b:'On the student card tap "Share parent screen": it makes an image of the parent screen exactly as it looks (attendance, payments, grades, contact). Pick Arabic or English, light or dark, then send it on WhatsApp or save it as an image or PDF. No server and no internet needed.'});
   }catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v43'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="v44j">
+(function(){
+  if(window.__PARENT)return;
+  function b64u(str){var b=unescape(encodeURIComponent(str));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function pbase(){var b=String(S.pbase||'').trim();if(b){if(!/^https?:/i.test(b))b='https://'+b;return b.replace(/\/+$/,'')+'/'}
+    var u=location.href.split('#')[0].split('?')[0];return u.replace(/[^\/]*$/,'')}
+  window.parentPageLink=function(id,old){var s=stu(id);if(!s)return '';
+    return pbase()+(old?'index.html':'parent.html')+'#p='+b64u(JSON.stringify(window.parentPayloadOf(s)))};
+  window.pvSetBase=function(v){S.pbase=String(v||'').trim();save();pvPaint()};
+  function pvPaint(){var id=window.__pvId,s=stu(id);if(!s)return;
+    var a=document.getElementById('pv_link'),b=document.getElementById('pv_link_old');
+    if(a)a.value=parentPageLink(id,false);
+    if(b)b.value=parentPageLink(id,true);
+    var ln=document.getElementById('pv_len');if(ln)ln.textContent=(a?a.value.length:0)+' '+X('حرف','characters');
+    var bi=document.getElementById('pv_base');if(bi&&bi.value!==pbase())bi.value=pbase()}
+  window.pvCopy=function(which){var t=document.getElementById(which==='old'?'pv_link_old':'pv_link');if(!t)return;
+    t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy')}catch(e){}
+    try{if(navigator.clipboard)navigator.clipboard.writeText(t.value)}catch(e){}
+    toast(X('اتنسخ ✓','Copied ✓'))};
+  window.pvOpen=function(){var t=document.getElementById('pv_link');if(t)window.open(t.value,'_blank')};
+  window.pvSend=function(){var t=document.getElementById('pv_link'),s=stu(window.__pvId);if(!t)return;
+    var n=s?waNum(s.phone):'';
+    var msg=X('السلام عليكم 🌸\nده لينك متابعة ابنك/ابنتك من محفظة المعلم. بيفتح على الموبايل، وتقدر تثبته كتطبيق:\n',
+              'Hello 🌸\nHere is the follow-up link for your child from Teacher Wallet. It opens on your phone and can be installed as an app:\n')+t.value;
+    window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(msg),'_blank')};
+  window.parentLinkDlg=function(id){var s=stu(id);if(!s)return;window.__pvId=id;
+    var http=/^https?:$/.test(location.protocol);
+    var w=[];
+    if(!http)w.push(X('التطبيق مفتوح من ملف على الجهاز. ارفع الملفات على الموقع الأول، وبعدها اللينك هيفتح عند ولي الأمر.',
+                     'The app is open from a local file. Upload the files to the site first, then the link will open for the parent.'));
+    if(!bcGet().phone)w.push(X('رقمك مش مسجل في «بطاقتي»، فهيظهر اسمك من غير رقم.',
+                              'Your number is not set in "My card", so only your name will show.'));
+    $('mbody').innerHTML='<div class="hd"><h2>🔗 '+X('رابط ولي الأمر','Parent link')+' — '+esc(s.name)+'</h2><button class="fit sm" onclick="closeM()">✕</button></div>'+
+      '<div class="hint" style="margin-top:0;background:#fff3e6;border:1px solid #f7c99a;color:#8a4b12"><b>'+X('قبل ما تبعته:','Before you send:')+'</b> '+
+        X('اللينك ده فيه بيانات الطالب — الاسم والحضور والمدفوعات والدرجات. ابعته لولي الأمر بس، مش للجروب ولا لأي حد تاني. وكل طالب ليه لينكه لوحده، مفيش لينك جماعي.',
+          'This link contains the student\'s data — name, attendance, payments and grades. Send it to that parent only, not to a group or anyone else. Every student has his own link; there is no bulk link.')+'</div>'+
+      '<div class="hint">'+X('ولي الأمر بيفتح اللينك على موبايله، بيشوف صفحة قراءة فقط، ويقدر يثبّتها كتطبيق على شاشته. اللينك صورة من بيانات النهاردة ('+dfm(today())+')، ولو حصل تحديث ابعتله لينك جديد.',
+          'The parent opens the link on his phone, sees a read-only page, and can install it as an app on his home screen. The link is a snapshot of today\'s data ('+dfm(today())+'); when there are updates, send a new link.')+'</div>'+
+      '<label class="hint" style="display:block;font-weight:800;margin-bottom:4px">'+X('رابط صفحة ولي الأمر','Parent page address')+'</label>'+
+      '<input id="pv_base" dir="ltr" value="'+esc(pbase())+'" onchange="pvSetBase(this.value)" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:13px">'+
+      '<textarea id="pv_link" readonly dir="ltr" rows="4" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);font-size:11.5px;font-family:ui-monospace,monospace;word-break:break-all;background:var(--soft)"></textarea>'+
+      '<div class="hint" id="pv_len" style="margin-top:2px"></div>'+
+      '<div class="row" style="margin-top:10px"><button class="ok" onclick="pvCopy()">📋 '+X('انسخ الرابط','Copy link')+'</button><button onclick="pvSend()">💬 '+X('ابعته واتساب','Send on WhatsApp')+'</button></div>'+
+      '<div class="row" style="margin-top:8px"><button onclick="pvOpen()">👁 '+X('افتحه للمعاينة','Preview')+'</button><button onclick="closeM()">'+T().close+'</button></div>'+
+      '<div class="hint" style="margin-top:10px">'+X('لو صفحة parent.html لسه مش مرفوعة على الموقع، استخدم الرابط ده — بيفتح التطبيق نفسه في وضع ولي الأمر:',
+          'If parent.html is not uploaded yet, use this link instead — it opens the app itself in parent mode:')+
+        '<textarea id="pv_link_old" readonly dir="ltr" rows="3" style="width:100%;margin-top:6px;padding:8px;border-radius:10px;border:1px solid var(--line);font-size:11px;font-family:ui-monospace,monospace;word-break:break-all;background:var(--soft)"></textarea>'+
+        '<div class="row" style="margin-top:6px"><button onclick="pvCopy(\'old\')">📋 '+X('انسخ رابط التطبيق','Copy app link')+'</button></div></div>'+
+      (w.length?'<div class="hint" style="color:#8a4b12"><b>'+X('ملاحظات:','Notes:')+'</b><br>'+w.join('<br>')+'</div>':'');
+    $('modal').classList.add('show');document.body.style.overflow='hidden';pvPaint()};
+  var _rh=repHtml;repHtml=function(s){var h=_rh(s);
+    var m=h.indexOf('onclick="parentShare(\''+s.id+'\')"');
+    if(m>-1){var e=h.indexOf('</button>',m)+9;h=h.slice(0,e)+'<button onclick="parentLinkDlg(\''+s.id+'\')">🔗 '+X('رابط ولي الأمر','Parent link')+'</button>'+h.slice(e)}
+    return h};
+  try{
+    TR.ar.vTxt='الإصدار 44 — رابط ولي الأمر كتطبيق مستقل';
+    TR.en.vTxt='Version 44 — parent link that installs as its own app';
+    WN.ar.push({e:'🔗',t:'رابط ولي الأمر',s:'جديد في الإصدار 44',b:'من كارت الطالب دوس «رابط ولي الأمر»: بيطلعلك لينك لصفحة parent.html فيها بيانات الطالب (حضور، مدفوعات، درجات). ولي الأمر بيفتحها على موبايله ويشوفها قراءة فقط، ويقدر يثبّتها كتطبيق على شاشته بلينكها الخاص. اللينك فيه بيانات الطالب، فابعته لولي الأمر بس، وكل طالب ليه لينكه لوحده.'});
+    WN.en.push({e:'🔗',t:'Parent link',s:'New in version 44',b:'On the student card tap "Parent link": you get a link to parent.html with that student\'s data (attendance, payments, grades). The parent opens it on his phone, read-only, and can install it as its own app on his home screen. The link contains the student\'s data, so send it to that parent only; every student has his own link.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v44'};
   try{v28Foot()}catch(e){}
 })();
 </script>
