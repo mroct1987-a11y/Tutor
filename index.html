@@ -868,7 +868,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v26";',
+'const C="hesaty-v34";',
 'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -2884,4 +2884,121 @@ window.bcCopyLink=function(){var n=waNum(bcGet().phone);
   try{TR.ar.vTxt='الإصدار 33 — أزرار النسخ شغالة على كل الأجهزة';TR.en.vTxt='Version 33 — copy buttons that work everywhere'}catch(e){}
 })();
 </script>
+<style id="v34">
+/* v34: pick a student in «كود الطالب» and download their card */
+.q34list{display:flex;flex-wrap:wrap;gap:6px;max-height:172px;overflow:auto;padding:2px 0 4px;margin:0}
+.q34st{border:1.5px solid var(--line);background:var(--soft);color:var(--fg);border-radius:20px;padding:8px 13px;font-size:13.5px;font-weight:700;min-height:38px;display:inline-flex;align-items:center;max-width:100%}
+.q34st span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q34st.on{border-color:var(--or,var(--gold));background:var(--orbg,var(--soft));color:var(--orc,var(--fg))}
+.q34none{font-size:13px;color:var(--mut);padding:4px 2px}
+#q34prev{margin-top:12px}
+#q34prev .row{margin-top:10px}
+#q34prev .row>button{flex:1 1 0}
+</style>
+<script>
+/* ===== v34: search a student in «كود الطالب», preview their QR card, download it ===== */
+(function(){
+  var q='',pick=null,lg=null;
+  function loadLogo(){return new Promise(function(res){if(lg)return res(lg);var i=new Image();
+    i.onload=function(){lg=i;res(i)};i.onerror=function(){res(null)};i.src=ICOLOGO})}
+  function srt(){return S.students.slice().sort(function(a,b){
+    return String(a.name||'').localeCompare(String(b.name||''),S.lang==='ar'?'ar':'en')})}
+  function hit(s){var t=String(q||'').trim().toLowerCase();return !t||String(s.name||'').toLowerCase().indexOf(t)>-1}
+  /* the same card design the app uses for a student card, drawn on a canvas so it can be saved as an image */
+  function draw(s){
+    var F='system-ui,Tahoma,Arial,sans-serif',W=1080,H=1420,PAD=40;
+    var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+    var rr=function(a,b,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,r);else x.rect(a,b,w,h)};
+    x.fillStyle='#f4f6fa';x.fillRect(0,0,W,H);
+    var cw=W-PAD*2,ch=H-PAD*2;
+    rr(PAD,PAD,cw,ch,40);x.fillStyle='#ffffff';x.fill();
+    x.save();rr(PAD,PAD,cw,ch,40);x.clip();x.fillStyle='#e06800';x.fillRect(PAD,PAD,cw,14);x.restore();
+    rr(PAD,PAD,cw,ch,40);x.strokeStyle='#e3e6ee';x.lineWidth=3;x.stroke();
+    var fit=function(t,px,w,mx){x.font=w+' '+px+'px '+F;while(x.measureText(t).width>mx&&px>20){px-=2;x.font=w+' '+px+'px '+F}return px};
+    var line=function(t,y,px,w,col,mx){px=fit(t,px,w,mx||860);x.fillStyle=col;x.textAlign='center';x.fillText(t,W/2,y)};
+    /* header: logo + app name */
+    var title=X('محفظة المعلم','Teacher Wallet');
+    x.font='800 46px '+F;var tw=x.measureText(title).width,lw=76,gp=18,tot=lw+gp+tw,sx=(W-tot)/2,hy=170;
+    if(lg)x.drawImage(lg,sx,hy-lw/2,lw,lw);
+    x.fillStyle='#14284b';x.textAlign='center';x.fillText(title,sx+lw+gp+tw/2,hy+16);
+    /* student name + teacher */
+    x.direction='rtl';
+    line(s.name,338,74,'800','#14284b',880);
+    if(S.teacher)line(S.teacher,406,40,'700','#5b6678',880);
+    /* QR */
+    var qs=620,qx=(W-qs)/2,qy=454;
+    rr(qx-18,qy-18,qs+36,qs+36,28);x.fillStyle='#ffffff';x.fill();x.strokeStyle='#e3e6ee';x.lineWidth=3;x.stroke();
+    x.drawImage(qrCanvas(qrPayload(s),qs),qx,qy);
+    /* code */
+    x.direction='ltr';x.textAlign='center';x.fillStyle='#14284b';
+    x.font='800 86px ui-monospace,Menlo,monospace';
+    if('letterSpacing' in x)x.letterSpacing='14px';
+    x.fillText(stuCode(s),W/2,1208);
+    if('letterSpacing' in x)x.letterSpacing='0px';
+    /* footer line */
+    x.direction='rtl';
+    line(X('امسك الكارت ده قدام كاميرا التطبيق ويتحضر بضغطة','Hold this card in front of the app camera to mark attendance'),1284,30,'700','#5b6678',880);
+    return c;
+  }
+  function paint(){
+    var box=document.getElementById('q34list');if(!box)return;
+    var all=S.students||[],ss=srt().filter(hit),h='';
+    if(!all.length)h='<div class="q34none">'+X('مفيش طلاب لسه. ضيف طالب الأول.','No students yet. Add a student first.')+'</div>';
+    else if(!ss.length)h='<div class="q34none">'+X('مفيش طالب بالاسم ده.','No student with that name.')+'</div>';
+    else h=ss.map(function(s){return '<button type="button" class="q34st'+(s.id===pick?' on':'')+'" onclick="q34Pick(\''+s.id+'\')"><span>'+esc(s.name)+'</span></button>'}).join('');
+    box.innerHTML=h;
+    var pv=document.getElementById('q34prev');if(!pv)return;
+    var s=pick?stu(pick):null;
+    if(!s){pv.innerHTML='';return}
+    pv.innerHTML='<div class="qcard">'+
+      '<div class="qctop"><img alt="" src="'+ICOLOGO+'"> '+X('محفظة المعلم','Teacher Wallet')+'</div>'+
+      '<div class="qcname">'+esc(s.name)+'</div>'+
+      (S.teacher?'<div class="qcsub">'+esc(S.teacher)+'</div>':'')+
+      '<div id="q34cv"></div>'+
+      '<div class="qcode">'+stuCode(s)+'</div>'+
+      '<div class="qcfoot">'+X('امسك الكارت ده قدام كاميرا التطبيق ويتحضر بضغطة','Hold this card in front of the app camera to mark attendance')+'</div></div>'+
+      '<div class="row"><button class="ok" onclick="q34Save()">'+ic('down',18)+' '+X('تحميل الكارت كصورة','Download card image')+'</button></div>';
+    var cv=pv.querySelector('#q34cv');if(cv)cv.appendChild(qrCanvas(qrPayload(s),420));
+  }
+  function build(){
+    var card=document.getElementById('sec-qr');if(!card)return;
+    var inp=card.querySelector('#q34in');
+    if(!inp){
+      var w=document.createElement('div');w.className='q34wrap';
+      w.innerHTML='<input id="q34in" type="search" inputmode="search" placeholder="'+X('بحث باسم الطالب','Search by student name')+'" autocomplete="off" style="margin-bottom:8px">'+
+        '<div class="q34list" id="q34list"></div><div id="q34prev"></div>';
+      var hd=card.querySelector('.hd');
+      if(hd&&hd.parentNode===card)card.insertBefore(w,hd.nextSibling);else card.insertBefore(w,card.firstChild);
+      inp=w.querySelector('#q34in');
+      inp.addEventListener('input',function(){q=inp.value;paint()});
+    }
+    if(inp.value!==q)inp.value=q;
+    paint();
+  }
+  window.q34Pick=function(id){pick=id;try{paint()}catch(e){if(window.console)console.error('v34',e)}};
+  window.q34Save=async function(){
+    var s=pick?stu(pick):null;
+    if(!s){toast(X('اختار طالب الأول','Pick a student first'));return}
+    await loadLogo();
+    var c=draw(s);
+    c.toBlob(async function(b){
+      if(!b)return;
+      var nm='محفظة-المعلم-كارت-'+String(s.name||'').replace(/\s+/g,'_')+'.png';
+      var r=await saveFileAs(b,nm);
+      if(r==='download')toast(T().shareFail);
+    },'image/png');
+  };
+  var _r34=render;
+  render=function(){_r34();try{build()}catch(e){if(window.console)console.error('v34',e)}};
+  try{build()}catch(e){}
+  setTimeout(function(){try{build()}catch(e){}},300);
+  setTimeout(function(){try{build()}catch(e){}},1200);
+})();
+(function(){
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v34'};
+  try{v28Foot()}catch(e){}
+  try{TR.ar.vTxt='الإصدار 34 — من «كود الطالب»: ابحث باسم الطالب، شوف كارته، وحمّله صورة';TR.en.vTxt='Version 34 — in Student codes: search a student, see their card, download it as an image'}catch(e){}
+})();
+</script>
+
 </body></html>
