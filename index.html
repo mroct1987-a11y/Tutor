@@ -914,7 +914,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v45";',
+'const C="hesaty-v44";',
 'const isPage=r=>r.mode==="navigate"||/\\/(index|parent)\\.html$/.test(new URL(r.url).pathname);',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png","parent.html","parent.webmanifest","parent-icon-192.png","parent-icon-512.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -4235,66 +4235,6 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
     WN.en.push({e:'🔗',t:'Parent link',s:'New in version 44',b:'On the student card tap "Parent link": you get a link to parent.html with that student\'s data (attendance, payments, grades). The parent opens it on his phone, read-only, and can install it as its own app on his home screen. The link contains the student\'s data, so send it to that parent only; every student has his own link.'});
   }catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v44'};
-  try{v28Foot()}catch(e){}
-})();
-</script>
-<script id="v45j">
-(function(){
-  if(window.__PARENT)return;
-  function parseNames(v){var out=[],seen={};
-    String(v||'').split(/[\n,،;؛]+/).forEach(function(x){var n=x.replace(/\s+/g,' ').trim();if(!n)return;
-      var k=n.toLowerCase();if(seen[k])return;seen[k]=1;out.push(n.slice(0,60))});
-    return out}
-  window.freeNamesOf=function(g){return (g&&g.freeNames&&g.freeNames.length)?g.freeNames:[]};
-  /* ---- group form: optional free-text students ---- */
-  var _gF=gForm;
-  gForm=function(gid){_gF(gid);
-    try{
-      var g=gid?grp(gid):null;
-      var a=document.getElementById('g_wa')||document.getElementById('g_pl')||document.getElementById('g_n');
-      if(!a)return;
-      var v=freeNamesOf(g).join('\n');
-      a.insertAdjacentHTML('afterend',
-        '<label>'+X('إضافة طلاب (اختياري)','Add students (optional)')+'</label>'+
-        '<textarea id="g_fn" rows="3" placeholder="'+X('اكتب اسم كل طالب في سطر، أو بينهم فاصلة','One student name per line, or separated by a comma')+'">'+esc(v)+'</textarea>'+
-        '<div class="hint">'+X('مش شرط الطالب يكون مسجل في التطبيق. الأسماء دي بتتحفظ مع المجموعة وبتظهر في شاشتها، وبتنزل مع نسخة الاحتياط. لو حبيت تسجلهم كطلاب كاملين استخدم «طالب جديد».',
-          'The student does not have to be registered in the app. These names are saved with the group, show on its screen, and come with the backup. To register them as full students use "New student".')+'</div>');
-    }catch(e){if(window.console)console.error('v45',e)}
-  };
-  var _gS=gSave;
-  gSave=function(gid){
-    var el=document.getElementById('g_fn'),v=el?el.value:null;
-    _gS(gid);
-    try{
-      if(v===null||(el&&el.isConnected))return;
-      var g=gid?grp(gid):S.groups[S.groups.length-1];if(!g)return;
-      var names=parseNames(v);
-      if(names.length)g.freeNames=names;else delete g.freeNames;
-      save();render();openGroup(g.id);
-    }catch(e){if(window.console)console.error('v45',e)}
-  };
-  /* ---- group screen: show the free names ---- */
-  var _oG=openGroup;
-  openGroup=function(gid){_oG(gid);
-    try{
-      var g=grp(gid),names=freeNamesOf(g);if(!names.length)return;
-      var m=document.getElementById('mbody');if(!m)return;
-      var box=document.createElement('div');box.className='v45free';
-      box.innerHTML='<span class="sub">'+X('إضافة طلاب (اختياري)','Add students (optional)')+' ('+names.length+')</span>'+
-        '<div class="hint" style="margin:2px 0 6px">'+X('أسماء متسجلة في المجموعة بس، مش طلاب في التطبيق.','Names kept with the group only, not students in the app.')+'</div>'+
-        names.map(function(n){return '<div class="mrow"><b>'+esc(n)+'</b></div>'}).join('');
-      var subs=[].slice.call(m.querySelectorAll('span.sub'));
-      var tests=subs.filter(function(e){return /الاختبارات|Tests/.test(e.textContent)})[0];
-      if(tests&&tests.parentNode===m)m.insertBefore(box,tests);else m.appendChild(box);
-    }catch(e){if(window.console)console.error('v45',e)}
-  };
-  try{
-    TR.ar.vTxt='الإصدار 45 — إضافة طلاب اختياري في المجموعة';
-    TR.en.vTxt='Version 45 — optional extra students on a group';
-    WN.ar.push({e:'👥',t:'إضافة طلاب (اختياري)',s:'جديد في الإصدار 45',b:'في شاشة المجموعة بقى فيه بند «إضافة طلاب (اختياري)»: تكتب فيه أسماء طلاب المجموعة كلهم، كل اسم في سطر أو بينهم فاصلة، من غير ما تسجلهم في التطبيق. الأسماء بتتحفظ مع المجموعة، وبتظهر في شاشتها، وبتنزل مع نسخة الاحتياط. جروب الواتس وطلاب التطبيق زي ما هم.'});
-    WN.en.push({e:'👥',t:'Add students (optional)',s:'New in version 45',b:'The group screen now has an "Add students (optional)" field: type the group\'s students there, one name per line or separated by commas, without registering them in the app. The names are saved with the group, show on its screen, and come with the backup. The WhatsApp group link and the app\'s own students are unchanged.'});
-  }catch(e){}
-  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v45'};
   try{v28Foot()}catch(e){}
 })();
 </script>
