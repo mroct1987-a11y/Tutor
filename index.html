@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><style id="v32s">#splash,html body #splash{background:#ffffff!important;color:#14284b!important}html body #splash h1,html body #splash h1 span,html body #splash p,html body #splash small{color:#14284b!important}html body #splash img{box-shadow:none!important}</style>
+<html lang="ar" dir="rtl"><head><script>/* v39 parent view: read-only, never touches the teacher data */if(/^#p=/.test(location.hash)){window.__PARENT=1;document.documentElement.className+=" pm";try{var __m={};Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){return k in __m?__m[k]:null},setItem:function(k,v){__m[k]=String(v)},removeItem:function(k){delete __m[k]},clear:function(){__m={}},key:function(i){return Object.keys(__m)[i]||null},get length(){return Object.keys(__m).length}}})}catch(e){}}</script><style id="v32s">#splash,html body #splash{background:#ffffff!important;color:#14284b!important}html body #splash h1,html body #splash h1 span,html body #splash p,html body #splash small{color:#14284b!important}html body #splash img{box-shadow:none!important}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -639,7 +639,7 @@ function render(){const t=T();
   
   const d=today();
   let tot={paid:0,owe:0,pre:0};
-  S.students.forEach(s=>{const c=calc(s);tot.paid+=c.paid;if(c.bal<0)tot.owe-=c.bal;else tot.pre+=c.bal});
+  S.students.forEach(s=>{const c=calc(s);tot.paid+=c.paid;if(c.bal<0)tot.owe-=c.bal;else tot.pre+=c.bal});S.groups.filter(gbOn).forEach(g=>{const c=gCalc(g);tot.paid+=c.paid;if(c.bal<0)tot.owe-=c.bal;else tot.pre+=c.bal});
   const TL=todayStudents();
   let h='';
   /* 1 today (first screen) */
@@ -676,14 +676,14 @@ function render(){const t=T();
     h+=stuListHtml(list,t);
     h+=`<table class="dtbl"><thead><tr><th>${t.name}</th><th>${t.pres}</th><th>${t.abs}</th><th>${t.due}</th><th>${t.paid}</th><th>${t.bal}</th></tr></thead><tbody>`;
     h+=list.map(s=>{const c=calc(s);
-      return `<tr class="clk ${c.bal<0?'late':''}" data-sn="${esc(s.name.toLowerCase())}" data-ty="${stuType(s)}" onclick="openRep('${s.id}')"><td><b>${esc(s.name)}</b>${s.time?' <small style="color:var(--mut)">('+esc(s.time)+')</small>':''}</td><td>${c.p}</td><td>${c.a}</td><td>${fmt(c.due)}</td><td>${fmt(c.paid)}</td><td class="${c.bal<0?'neg':'pos'}">${c.bal<0?t.owes+' '+fmt(-c.bal):c.bal>0?t.has+' '+fmt(c.bal):'—'}</td></tr>`}).join('');
+      return `<tr class="clk ${c.bal<0?'late':''}" data-sn="${esc(s.name.toLowerCase())}" data-ty="${stuType(s)}" onclick="openRep('${s.id}')"><td><b>${esc(s.name)}</b>${stTmList(s)?' <small style="color:var(--mut)">('+esc(stTmList(s))+')</small>':''}</td><td>${c.p}</td><td>${c.a}</td><td>${fmt(c.due)}</td><td>${fmt(c.paid)}</td><td class="${c.bal<0?'neg':'pos'}">${c.bal<0?t.owes+' '+fmt(-c.bal):c.bal>0?t.has+' '+fmt(c.bal):'—'}</td></tr>`}).join('');
     h+='</tbody></table>';
     h+=`<div class="hint noprint">${t.hint}</div>`;
   }
   /* all payments */
   const P=S.payments.slice().sort((a,b)=>a.date<b.date?1:-1);
   h+=`<div class="noprint" style="margin-top:12px"><details><summary>${t.allPay} (${P.length})</summary>
-    <table class="pays"><tbody>${P.map(x=>`<tr><td>${dfm(x.date)}</td><td>${esc((stu(x.sid)||{}).name||'?')}</td><td>${fmt(x.amount)} ${L$()}</td><td>${esc(x.note)}</td></tr>`).join('')||`<tr><td>${t.noPay}</td></tr>`}</tbody></table></details></div>`;
+    <table class="pays"><tbody>${P.map(x=>`<tr><td>${dfm(x.date)}</td><td>${x.sid?esc((stu(x.sid)||{}).name||'?'):'👥 '+esc((grp(x.gid)||{}).name||x.gname||'؟')}</td><td>${fmt(x.amount)} ${L$()}</td><td>${esc(x.note)}</td></tr>`).join('')||`<tr><td>${t.noPay}</td></tr>`}</tbody></table></details></div>`;
   h+='</div>';
   /* 4 settings */
   h+='<div id="sec-set">'+notifCard();
@@ -830,7 +830,7 @@ function initManifest(){if(isHttp()){try{
   if(!l){l=document.createElement('link');l.id='mf';l.rel='manifest';document.head.appendChild(l)}
   l.href=u;
   const f=document.getElementById('fav');if(f)f.href=iconURL(64)}catch(e){}}
-async function initSW(){if(!isHttp()||!('serviceWorker' in navigator))return;
+async function initSW(){if(window.__PARENT||!isHttp()||!('serviceWorker' in navigator))return;
   try{const r=await fetch('sw.js',{cache:'no-store'});if(!r.ok)return;
     const ct=(r.headers.get('content-type')||'').toLowerCase();if(ct&&!/javascript|ecmascript/.test(ct))return;
     if(navigator.serviceWorker.controller){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
@@ -838,7 +838,7 @@ async function initSW(){if(!isHttp()||!('serviceWorker' in navigator))return;
 /* ================= time parsing (Arabic + English) ================= */
 function parseTime(str){if(!str)return null;
   let s=String(str).toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
-  const pm=/(pm|مساء|بعد الظهر|بالليل|ليل|^م\b|\sم\b)/.test(s),am=/(am|صباح|الصبح|فجر|^ص\b|\sص\b)/.test(s);
+  const pm=/(pm|مساء|بعد الظهر|بالليل|ليل|^م(?![\u0600-\u06ff\w])|\sم(?![\u0600-\u06ff\w]))/.test(s),am=/(am|صباح|الصبح|فجر|^ص(?![\u0600-\u06ff\w])|\sص(?![\u0600-\u06ff\w]))/.test(s);
   let m=s.match(/(\d{1,2})\s*[:.]\s*(\d{1,2})/),h,mi=0;
   if(m){h=+m[1];mi=+m[2];}else{const m2=s.match(/(\d{1,2})/);if(!m2)return null;h=+m2[1];}
   if(pm&&h<12)h+=12;
@@ -848,11 +848,35 @@ function parseTime(str){if(!str)return null;
   return{h,mi}}
 function fmtTime(tm){const h=tm.h%12||12;return h+':'+pad(tm.mi)+' '+(tm.h<12?(S.lang==='ar'?'ص':'AM'):(S.lang==='ar'?'م':'PM'))}
 /* v14: time picker helpers - stored string <-> HH:MM for input[type=time] */
+/* ---- v37: per-day group times. g.times={dayIndex:'4:00 م'}; no g.times means g.time applies to every day ---- */
+function gTm(g,dow){return (g&&g.times&&g.times[dow])||(g&&g.time)||''}
+function gTmD(g,d){return d?gTm(g,parse(d).getDay()):gTmSum(g)}
+function gTmSum(g){if(!g)return '';const ds=(g.days||[]).slice().sort((a,b)=>a-b);
+  if(g.times&&ds.length>1&&new Set(ds.map(i=>gTm(g,i))).size>1)return ds.map(i=>T().days[i]+' '+gTm(g,i)).join(' · ');
+  return g.time||''}
+function stTm(s,d){const g=s.gid?(S.groups||[]).find(x=>x.id===s.gid):null;
+  if(g&&g.times){const w=(d?parse(d):new Date()).getDay();if(g.times[w])return g.times[w]}
+  return s.time||''}
+function stTmList(s){const g=s.gid?(S.groups||[]).find(x=>x.id===s.gid):null;
+  if(g&&g.times&&(s.days||[]).length>1){const v=[];(s.days||[]).slice().sort((a,b)=>a-b).forEach(i=>{const x=g.times[i]||s.time||'';if(x&&v.indexOf(x)<0)v.push(x)});if(v.length)return v.join(' / ')}
+  return s.time||''}
+/* ---- v38: billing on the group. g.gb=true, g.gbAmt, g.payer, g.payerPhone, g.gbFrom (sessions from this date are on the group). Group payments: {id,gid,date,amount,note} with no sid ---- */
+const gbOn=g=>!!(g&&g.gb);
+function gbOf(s){const g=s&&s.gid?(S.groups||[]).find(x=>x.id===s.gid):null;return g&&g.gb?g:null}
+function gbDates(g){const ids=new Set(S.students.filter(s=>s.gid===g.id).map(s=>s.id)),set=new Set();
+  S.records.forEach(r=>{if(r.status==='present'&&ids.has(r.sid)&&r.date>=((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||'')))set.add(r.date)});return [...set].sort()}
+function gbDue(g,dates){const a=+g.gbAmt||0;return g.fee==='month'?new Set(dates.map(d=>d.slice(0,7))).size*a:dates.length*a}
+function gbPaid(g,m){return S.payments.filter(p=>p.gid===g.id&&!p.sid&&(!m||String(p.date).startsWith(m))).reduce((n,p)=>n+(+p.amount||0),0)}
+function gCalc(g){const dates=gbDates(g),due=gbDue(g,dates),paid=gbPaid(g);return{dates,n:dates.length,due,paid,bal:paid-due}}
+function gMonth(g,m){return{due:gbDue(g,gbDates(g).filter(d=>d.startsWith(m))),paid:gbPaid(g,m)}}
+function gbMonth(m,k){return S.groups.filter(gbOn).reduce((n,g)=>n+gMonth(g,m)[k],0)}
+function gbOwingN(m){return S.groups.filter(gbOn).filter(g=>{const x=gMonth(g,m);return x.due-x.paid>0.5}).length}
+function gEarn(d){return S.groups.filter(g=>gbOn(g)&&g.fee!=='month').reduce((n,g)=>n+(S.records.some(r=>r.date===d&&r.status==='present'&&S.students.some(s=>s.id===r.sid&&s.gid===g.id))?(+g.gbAmt||0):0),0)}
 function t24(str){const t=parseTime(str);return t?pad(t.h)+':'+pad(t.mi):''}
 function t12(v){if(!v)return '';const p=String(v).split(':');return fmtTime({h:+p[0],mi:+(p[1]||0)})}
 function todayStudents(){const d=today(),dow=new Date().getDay();
   const l=S.students.filter(s=>(s.days.includes(dow)&&(!s.start||s.start<=d))||rec(s.id,d));
-  return l.slice().sort((a,b)=>{const ta=parseTime(a.time),tb=parseTime(b.time);
+  return l.slice().sort((a,b)=>{const ta=parseTime(stTm(a)),tb=parseTime(stTm(b));
     if(ta&&tb)return(ta.h*60+ta.mi)-(tb.h*60+tb.mi);if(ta)return -1;if(tb)return 1;return 0})}
 /* ================= notifications ================= */
 function notify(title,body,opts){opts=Object.assign({body:body,icon:iconURL(192),badge:iconURL(96),lang:S.lang,dir:S.lang==='ar'?'rtl':'ltr',tag:'tutor-ledger',data:{url:location.href}},opts||{});
@@ -865,19 +889,19 @@ function openSummary(force){const t=T();
   if(!list.length){if(force)notify(t.ttl,t.nNoSess,{tag:'nosess'});return}
   const k='tutor_open_'+today();
   if(!force&&localStorage.getItem(k))return;
-  const names=list.slice(0,4).map(s=>s.name+(s.time?' ('+s.time+')':'')).join(' · ')+(list.length>4?' +'+(list.length-4):'');
+  const names=list.slice(0,4).map(s=>s.name+(stTm(s)?' ('+stTm(s)+')':'')).join(' · ')+(list.length>4?' +'+(list.length-4):'');
   if(notify(t.nOpenTitle(list.length),names,{tag:'open-'+today()}))localStorage.setItem(k,'1')}
 function tick(){if(!S.notify.remind)return;
   const d=today(),now=new Date();
   todayStudents().forEach(s=>{
     if(rec(s.id,d))return;
-    const tm=parseTime(s.time);if(!tm)return;
+    const tm=parseTime(stTm(s));if(!tm)return;
     const at=new Date();at.setHours(tm.h,tm.mi,0,0);
     const diff=(at-now)/60000;
     if(diff>+S.notify.lead||diff<-5)return;
     const k='tutor_rem_'+d+'_'+s.id;
     if(localStorage.getItem(k))return;
-    if(notify(T().nRemTitle,s.name+' — '+(s.time||fmtTime(tm)),{tag:'rem-'+s.id}))localStorage.setItem(k,'1')})}
+    if(notify(T().nRemTitle,s.name+' — '+(stTm(s)||fmtTime(tm)),{tag:'rem-'+s.id}))localStorage.setItem(k,'1')})}
 async function askPerm(){const t=T();
   if(!canNotify()){alert(t.nUnsup+(isIOS()?'\n'+t.nIosHint:''));return}
   try{const p=await Notification.requestPermission();render();
@@ -890,7 +914,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v36";',
+'const C="hesaty-v40";',
 'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -930,13 +954,13 @@ function pwaCard(){const t=T();
   h+='</div>';
   return h}
 function banner(list){const t=T(),p=perm();
-  const names=list.map(s=>esc(s.name)+(s.time?' <span class="nm">'+esc(s.time)+'</span>':'')).join(' · ');
+  const names=list.map(s=>esc(s.name)+(stTm(s)?' <span class="nm">'+esc(stTm(s))+'</span>':'')).join(' · ');
   return `<div class="banner noprint"><div class="bt"><b>${ic('bell',16)} ${t.nBanner(list.length)}</b><small>${names}</small></div>${p==='default'?`<button class="fit" onclick="askPerm()">${ic('bell',18)} ${t.nEnable}</button>`:''}</div>`}
-function bkCount(b){try{return ((JSON.parse(b.data)||{}).students||[]).length}catch(e){return 0}}
+function bkCount(b){try{const o=JSON.parse(b.data)||{};return Array.isArray(o.teachers)?o.teachers.reduce((n,t)=>n+((t.d&&t.d.students)||[]).length,0):(o.students||[]).length}catch(e){return 0}}
 /* ================= v7: today / fees / notes / reports / stats ================= */
 const noteOf=(sid,d)=>S.notes.find(n=>n.sid===sid&&n.date===d);
 function todayRow(s,d){const t=T(),r=rec(s.id,d),c=calc(s),n=noteOf(s.id,d);
-  return `<div class="sess ${c.bal<0?'late':''}"><div class="srow1"><div class="who"><b>${esc(s.name)}</b>${s.time?'<small> ('+esc(s.time)+')</small>':''}${c.bal<0?` <span class="owechip">${t.owes} ${fmt(-c.bal)}</span>`:''}</div>
+  return `<div class="sess ${c.bal<0?'late':''}"><div class="srow1"><div class="who"><b>${esc(s.name)}</b>${stTm(s,d)?'<small> ('+esc(stTm(s,d))+')</small>':''}${c.bal<0?` <span class="owechip">${t.owes} ${fmt(-c.bal)}</span>`:''}</div>
   <div class="tbtns noprint"><button type="button" title="${n?t.noteEdit:t.noteAdd}" onclick="noteModal('${s.id}','${d}')">${n?'📝':'✎'}</button>${c.bal<0?`<button type="button" title="${t.remind}" onclick="remind('${s.id}')">💬</button>`:''}</div></div>
   <div class="acts">${btns(s.id,d,r&&r.status)}</div></div>`}
 function markAllToday(){const d=today();todayStudents().forEach(s=>{if(!rec(s.id,d))S.records.push({sid:s.id,date:d,status:'present'})});save();render();toast(T().present+' ✓')}
@@ -987,7 +1011,7 @@ function statsCard(){const t=T();
   const diff=income-prevInc;
   let h=`<div class="card" id="sec-stats"><div class="hd"><h2>${t.statsT}</h2></div>
   <div class="mnav noprint"><button onclick="sm=shiftM(sm,-1);render()">${S.lang==='ar'?'›':'‹'}</button><b>${mName(sm)}</b><button onclick="sm=shiftM(sm,1);render()">${S.lang==='ar'?'‹':'›'}</button></div>
-  <div class="stats six"><div class="stat"><b>${fmt(income)}</b>${t.sIncome}</div><div class="stat"><b>${fmt(sum('due'))}</b>${t.sValue}</div><div class="stat"><b>${p}</b>${t.sHeld}</div><div class="stat"><b>${a}</b>${t.sAbs}</div><div class="stat"><b>${c}</b>${t.sCanc}</div><div class="stat"><b>${rate}%</b>${t.sRate}</div></div>
+  <div class="stats six"><div class="stat"><b>${fmt(income)}</b>${t.sIncome}</div><div class="stat"><b>${fmt(sum('due')+gbMonth(sm,'due'))}</b>${t.sValue}</div><div class="stat"><b>${p}</b>${t.sHeld}</div><div class="stat"><b>${a}</b>${t.sAbs}</div><div class="stat"><b>${c}</b>${t.sCanc}</div><div class="stat"><b>${rate}%</b>${t.sRate}</div></div>
   <div class="hint">${t.sPrev}: <b style="color:${diff<0?'var(--bad)':'var(--ok)'}">${diff>0?'+':''}${fmt(diff)} ${L$()}</b></div>`;
   const R=all.filter(x=>x.m.p+x.m.a>=1);
   if(R.length){
@@ -1167,10 +1191,10 @@ render();
 /* ===== v11: WhatsApp messages to the student ===== */
 function msgTpl(k,s,d,tm){const ar=S.lang!=='en',tn=S.teacher?(ar?'\nأ/ ':'\n')+S.teacher:'';const dd=d?dfm(d):'';
   const M={
-  ar:{cancel:`السلام عليكم ورحمة الله 🌸\nولي أمر الطالب/ة ${s.name}،\nنعتذر عن حصة ${dd}${s.time?' ('+s.time+')':''} لظرف طارئ، وهنعوّضها في موعد نتفق عليه.\nشكراً لتفهمكم${tn}`,
+  ar:{cancel:`السلام عليكم ورحمة الله 🌸\nولي أمر الطالب/ة ${s.name}،\nنعتذر عن حصة ${dd}${stTm(s,d)?' ('+stTm(s,d)+')':''} لظرف طارئ، وهنعوّضها في موعد نتفق عليه.\nشكراً لتفهمكم${tn}`,
    move:`السلام عليكم ورحمة الله 🌸\nولي أمر الطالب/ة ${s.name}،\nتم تغيير موعد الحصة${dd?' يوم '+dd:''}${tm?' إلى '+tm:''}.\nبرجاء التأكيد، شكراً لكم${tn}`,
    pay:null,free:''},
-  en:{cancel:`Hello 🌸\nParent of ${s.name},\nI'm sorry, the session on ${dd}${s.time?' ('+s.time+')':''} is cancelled due to an emergency. We'll make it up at a time that suits you.\nThank you for understanding${tn}`,
+  en:{cancel:`Hello 🌸\nParent of ${s.name},\nI'm sorry, the session on ${dd}${stTm(s,d)?' ('+stTm(s,d)+')':''} is cancelled due to an emergency. We'll make it up at a time that suits you.\nThank you for understanding${tn}`,
    move:`Hello 🌸\nParent of ${s.name},\nthe session${dd?' on '+dd:''} has been moved${tm?' to '+tm:''}.\nPlease confirm. Thank you${tn}`,pay:null,free:''}}[ar?'ar':'en'];
   if(k==='pay'){const c=calc(s);return T().remMsg(s.name,fmt(Math.max(0,-c.bal)),L$(),S.teacher)}
   return M[k]||''}
@@ -1224,10 +1248,11 @@ function grpCancel(gid){const g=grp(gid);if(!g)return;const d=today();
   todayStudents().filter(s=>s.gid===gid&&!rec(s.id,d)).forEach(s=>S.records.push({sid:s.id,date:d,status:'cancelled'}));save();render();toast(T().cancelled+' ✓');grpMsg(gid,'cancel')}
 function tgCard(){const d=today(),TL=todayStudents();
   const gs=S.groups.map(g=>({g,L:TL.filter(s=>s.gid===g.id)})).filter(x=>x.L.length);if(!gs.length)return'';
+  if(S.groups.some(g=>g.times)){const k=g=>{const t=parseTime(gTm(g,new Date().getDay()));return t?t.h*60+t.mi:9999};gs.sort((a,b)=>k(a.g)-k(b.g))}
   return `<div class="card noprint" id="sec-tg"><div class="hd"><h2>${X('مجموعات اليوم','Today\'s groups')}</h2></div>`+gs.map(({g,L})=>{
     const un=L.filter(s=>!rec(s.id,d)).length,done=L.length-un;
     return `<div class="gcard ${g.type}"><div class="gtop"><b>${esc(g.name)}</b><span class="ty ${g.type}">${tyL(g.type)}</span></div>
-    <div class="meta">${g.time?esc(g.time)+' · ':''}${L.length} ${X('طالب','students')} · ${done}/${L.length} ${X('اتسجلوا','recorded')}${g.type==='center'&&g.place?' · 📍 '+esc(g.place):''}</div>
+    <div class="meta">${gTmD(g,d)?esc(gTmD(g,d))+' · ':''}${L.length} ${X('طالب','students')} · ${done}/${L.length} ${X('اتسجلوا','recorded')}${g.type==='center'&&g.place?' · 📍 '+esc(g.place):''}</div>
     <div class="gb">${un?`<button class="ok" onclick="grpPresent('${g.id}')">✔ ${X('حضّر المجموعة','All present')}</button><button class="bad" onclick="grpCancel('${g.id}')">⊘ ${X('إلغاء حصة المجموعة','Cancel group session')}</button>`:''}
     ${g.type==='online'&&g.link?`<button class="b" onclick="openLink('${g.id}')">🔗 ${X('دخول الحصة','Join session')}</button>`:''}
     <button onclick="grpMsg('${g.id}')">📢 ${X('رسالة لأولياء الأمور','Message parents')}</button><button onclick="openGroup('${g.id}')">${X('فتح المجموعة','Open group')}</button></div></div>`}).join('')+'</div>'}
@@ -1252,14 +1277,14 @@ function mkSkip(sid,date){const r=S.records.find(x=>x.sid===sid&&x.date===date);
 function grpCard(){const t=T();
   let h=`<div class="card" id="sec-grp"><div class="hd"><h2>${X('المجموعات','Groups')} (${S.groups.length})</h2><button class="g fit sm" onclick="gForm()">+ ${X('مجموعة','Group')}</button></div>`;
   if(!S.groups.length)h+=`<div class="empty">${X('اعمل مجموعة لكل سنتر أو أونلاين، وحط فيها طلابها. الطلاب الفرادى بيفضلوا «برايفت».','Create a group for each center or online class and put its students in it. Students without a group are "Private".')}</div>`;
-  h+=S.groups.map(g=>{const M=members(g.id),owed=M.reduce((n,s)=>{const b=calc(s).bal;return b<0?n-b:n},0);
+  h+=S.groups.map(g=>{const M=members(g.id),owed=M.reduce((n,s)=>{const b=calc(s).bal;return b<0?n-b:n},0)+(gbOn(g)&&gCalc(g).bal<0?-gCalc(g).bal:0);
     return `<div class="gcard clk ${g.type}" onclick="openGroup('${g.id}')"><div class="gtop"><b>${esc(g.name)}</b><span class="ty ${g.type}">${tyL(g.type)}</span></div>
-    <div class="meta">${(g.days||[]).map(i=>t.days[i]).join(' · ')||'—'}${g.time?' · '+esc(g.time):''} · ${M.length} ${X('طالب','students')}${g.fee==='month'?' · '+X('شهري','monthly'):''}${owed?` · <b class="neg">${X('متأخر','owed')} ${fmt(owed)} ${L$()}</b>`:''}</div></div>`}).join('');
+    <div class="meta">${(g.days||[]).map(i=>t.days[i]).join(' · ')||'—'}${gTmSum(g)?' · '+esc(gTmSum(g)):''} · ${M.length} ${X('طالب','students')}${g.fee==='month'?' · '+X('شهري','monthly'):''}${gbOn(g)?' · 💼 '+X('الحساب على المجموعة','group billed'):''}${owed?` · <b class="neg">${X('متأخر','owed')} ${fmt(owed)} ${L$()}</b>`:''}</div></div>`}).join('');
   return h+'</div>'}
 function weekCard(){const t=T(),order=[6,0,1,2,3,4,5];
   const rows=order.map(di=>{const it=[];
     S.groups.forEach(g=>{const M=members(g.id).filter(s=>s.days.includes(di));if(!M.length)return;
-      const tm=g.time||(M.map(s=>s.time).find(Boolean)||'');it.push({tm,h:`<span class="ty ${g.type}">${TY[g.type].i}</span><b>${esc(g.name)}</b><small>${M.length} ${X('طالب','students')}</small>`})});
+      const tm=gTm(g,di)||(M.map(s=>stTm(s)).find(Boolean)||'');it.push({tm,h:`<span class="ty ${g.type}">${TY[g.type].i}</span><b>${esc(g.name)}</b><small>${M.length} ${X('طالب','students')}</small>`})});
     S.students.filter(s=>!grp(s.gid)&&s.days.includes(di)).forEach(s=>it.push({tm:s.time||'',h:`<span class="ty private">👤</span><b>${esc(s.name)}</b>`}));
     it.sort((a,b)=>{const x=parseTime(a.tm),y=parseTime(b.tm);return x&&y?(x.h*60+x.mi)-(y.h*60+y.mi):x?-1:y?1:0});
     return `<div class="wkd"><b>${t.days[di]}</b><div>${it.map(x=>`<div class="wkr">${x.tm?'<small>'+esc(x.tm)+'</small>':''}${x.h}</div>`).join('')||'<small style="color:var(--mut)">—</small>'}</div></div>`}).join('');
@@ -1289,12 +1314,12 @@ function gDel(gid){if(!confirm(X('حذف المجموعة؟ الطلاب وبي�
   S.students.forEach(s=>{if(s.gid===gid)s.gid=''});S.groups=S.groups.filter(g=>g.id!==gid);save();closeM();render()}
 /* ---- group screen ---- */
 function openGroup(gid){const g=grp(gid);if(!g)return;const t=T(),M=members(gid).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-  const owed=M.reduce((n,s)=>{const b=calc(s).bal;return b<0?n-b:n},0);const mo=today().slice(0,7);
+  const owed=M.reduce((n,s)=>{const b=calc(s).bal;return b<0?n-b:n},0)+(gbOn(g)&&gCalc(g).bal<0?-gCalc(g).bal:0);const mo=today().slice(0,7);
   const P=M.reduce((n,s)=>n+monthCalc(s,mo).p,0),A=M.reduce((n,s)=>n+monthCalc(s,mo).a,0),rate=(P+A)?Math.round(P/(P+A)*100)+'%':'—';
   const free=S.students.filter(s=>s.gid!==gid);
   const E=S.exams.filter(e=>e.gid===gid).sort((a,b)=>a.date<b.date?1:-1);
   $('mbody').innerHTML=`<div class="hd"><h2>${esc(g.name)}</h2><button class="fit sm" onclick="closeM()">✕</button></div>
-  <div class="meta"><span class="ty ${g.type}">${tyL(g.type)}</span> ${(g.days||[]).map(i=>t.days[i]).join(' · ')||'—'}${g.time?' · '+esc(g.time):''} · ${g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session')} ${fmt(g.price||0)} ${L$()}${g.type==='center'&&g.place?'<br>📍 '+esc(g.place):''}${g.type==='online'&&g.link?'<br>🔗 <span dir="ltr">'+esc(g.link)+'</span>':''}</div>
+  <div class="meta"><span class="ty ${g.type}">${tyL(g.type)}</span> ${(g.days||[]).map(i=>t.days[i]).join(' · ')||'—'}${gTmSum(g)?' · '+esc(gTmSum(g)):''} · ${g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session')} ${fmt(g.price||0)} ${L$()}${g.type==='center'&&g.place?'<br>📍 '+esc(g.place):''}${g.type==='online'&&g.link?'<br>🔗 <span dir="ltr">'+esc(g.link)+'</span>':''}</div>
   <div class="inc3" style="margin-top:10px"><div class="stat"><b>${M.length}</b>${t.students}</div><div class="stat"><b>${rate}</b>${X('حضور الشهر','Attendance')}</div><div class="stat"><b class="${owed?'neg':''}">${fmt(owed)}</b>${t.owed}</div></div>
   <div class="gb"><button onclick="gForm('${gid}')">✎ ${X('تعديل المجموعة','Edit group')}</button><button class="g" onclick="editStudent(null,'${gid}')">+ ${X('طالب جديد','New student')}</button>
   <button onclick="grpMsg('${gid}')">📢 ${X('رسالة للمجموعة','Message group')}</button><button class="b" onclick="exModal('${gid}')">📝 ${X('اختبار جديد','New test')}</button>${g.type==='online'&&g.link?`<button class="b" onclick="openLink('${gid}')">🔗 ${X('دخول الحصة','Join session')}</button>`:''}</div>
@@ -1352,14 +1377,14 @@ const _ss12=saveStudent;saveStudent=function(id){const n=($('f_n').value||'').tr
 let gmG=null,gmK='cancel';
 function gmTpl(g,k,d,tm){const ar=S.lang!=='en',tn=S.teacher?(ar?'\nأ/ ':'\n')+S.teacher:'',dd=d?dname(d):'';
   if(ar){const hi='السلام عليكم ورحمة الله 🌸\nولي أمر الطالب/ة {n}،\n';
-    if(k==='cancel')return hi+'نعتذر عن إلغاء حصة مجموعة '+g.name+(dd?' يوم '+dd:'')+(g.time?' ('+g.time+')':'')+' لظرف طارئ، وسنعوّضها في موعد يناسب الجميع.\nشكراً لتفهمكم'+tn;
+    if(k==='cancel')return hi+'نعتذر عن إلغاء حصة مجموعة '+g.name+(dd?' يوم '+dd:'')+(gTmD(g,d)?' ('+gTmD(g,d)+')':'')+' لظرف طارئ، وسنعوّضها في موعد يناسب الجميع.\nشكراً لتفهمكم'+tn;
     if(k==='move')return hi+'تم تغيير موعد حصة مجموعة '+g.name+(dd?' ليوم '+dd:'')+(tm?' الساعة '+tm:'')+'.\nبرجاء التأكيد. شكراً لكم'+tn;
-    if(k==='link')return g.type==='online'&&g.link?hi+'رابط حصة مجموعة '+g.name+(g.time?' ('+g.time+')':'')+':\n'+gUrl(g.link)+'\nبرجاء الدخول قبل الموعد بدقائق.'+tn:hi+'موعد حصة مجموعة '+g.name+(g.time?': '+g.time:'')+(g.place?' في '+g.place:'')+'.\nنرجو الالتزام بالموعد.'+tn;
+    if(k==='link')return g.type==='online'&&g.link?hi+'رابط حصة مجموعة '+g.name+(gTmD(g,d)?' ('+gTmD(g,d)+')':'')+':\n'+gUrl(g.link)+'\nبرجاء الدخول قبل الموعد بدقائق.'+tn:hi+'موعد حصة مجموعة '+g.name+(gTmD(g,d)?': '+gTmD(g,d):'')+(g.place?' في '+g.place:'')+'.\nنرجو الالتزام بالموعد.'+tn;
     return ''}
   const hi='Hello 🌸\nParent of {n},\n';
   if(k==='cancel')return hi+'we are sorry, the '+g.name+' session'+(dd?' on '+dd:'')+' is cancelled due to an emergency. We will make it up at a time that suits everyone.\nThank you'+tn;
   if(k==='move')return hi+'the '+g.name+' session'+(dd?' on '+dd:'')+' has been moved'+(tm?' to '+tm:'')+'.\nPlease confirm. Thank you'+tn;
-  if(k==='link')return g.type==='online'&&g.link?hi+'link for the '+g.name+' session'+(g.time?' ('+g.time+')':'')+':\n'+gUrl(g.link)+'\nPlease join a few minutes early.'+tn:hi+'the '+g.name+' session'+(g.time?' is at '+g.time:'')+(g.place?' at '+g.place:'')+'.\nPlease be on time.'+tn;
+  if(k==='link')return g.type==='online'&&g.link?hi+'link for the '+g.name+' session'+(gTmD(g,d)?' ('+gTmD(g,d)+')':'')+':\n'+gUrl(g.link)+'\nPlease join a few minutes early.'+tn:hi+'the '+g.name+' session'+(gTmD(g,d)?' is at '+gTmD(g,d):'')+(g.place?' at '+g.place:'')+'.\nPlease be on time.'+tn;
   return ''}
 function grpMsg(gid,kind){const g=grp(gid);if(!g)return;gmG=gid;gmK=kind||(g.type==='online'?'link':'cancel');const M=members(gid);
   const K=[['cancel',X('اعتذار عن حصة','Cancel')],['move',X('تغيير موعد','Move')],['link',g.type==='online'?X('رابط الحصة','Link'):X('الموعد والمكان','Time & place')],['free',X('رسالة حرة','Free')]];
@@ -1380,7 +1405,7 @@ function expAdd(){const a=+$('ex_a').value;if(!a)return alert(T().needAmt);
   S.exp.push({id:uid(),date:$('ex_d').value||today(),amount:a,note:$('ex_n').value.trim(),gid:$('ex_g').value||''});save();render();toast(T().saved)}
 function expDel(id){if(!confirm(X('حذف المصروف؟','Delete this expense?')))return;S.exp=S.exp.filter(e=>e.id!==id);save();render()}
 function statsX(){const m=sm,inc={center:0,online:0,private:0,course:0},held={center:0,online:0,private:0,course:0};
-  S.payments.filter(p=>String(p.date).startsWith(m)).forEach(p=>{inc[typeOf(stu(p.sid))]+=(+p.amount||0)});
+  S.payments.filter(p=>String(p.date).startsWith(m)).forEach(p=>{inc[p.sid?typeOf(stu(p.sid)):((grp(p.gid)||{}).type||'private')]+=(+p.amount||0)});
   S.students.forEach(s=>{held[typeOf(s)]+=monthCalc(s,m).p});
   const E=S.exp.filter(e=>String(e.date).startsWith(m)).sort((a,b)=>a.date<b.date?1:-1),tex=E.reduce((n,e)=>n+(+e.amount||0),0),tin=incomeOf(m),net=tin-tex;
   return `<div class="sep"></div><b class="sub">${X('الدخل حسب النوع','Income by type')}</b>
@@ -1406,7 +1431,7 @@ const _r12=render;render=function(){_r12();
   const sc=$('sec-stu');if(sc)sc.insertAdjacentHTML('afterend',grpCard()+weekCard());
   const st=$('sec-stats');if(st)st.insertAdjacentHTML('beforeend',statsX());
   /* earned today: monthly students are not counted per session */
-  {const TL=todayStudents(),d=today();const e=TL.reduce((n,s)=>{const r=rec(s.id,d);return n+(s.fee!=='month'&&r&&(r.status==='present'||(r.status==='absent'&&s.chargeAbsent))?(+s.price||0):0)},0);
+  {const TL=todayStudents(),d=today();const e=TL.reduce((n,s)=>{const r=rec(s.id,d);return n+(!gbOf(s)&&s.fee!=='month'&&r&&(r.status==='present'||(r.status==='absent'&&s.chargeAbsent))?(+s.price||0):0)},0)+gEarn(d);
    const el=document.querySelector('#sec-today .kpi .stat:nth-child(3) b');if(el)el.textContent=fmt(e)}
   if(sc&&S.students.length){const qs=$('qs');
     if(qs)qs.insertAdjacentHTML('afterend',`<div class="fchips" id="fch">${[['all',X('الكل','All')],['center',tyL('center')],['online',tyL('online')],['private',tyL('private')],['course',tyL('course')]].map(([k,n])=>`<button data-k="${k}" class="${ft===k?'on':''}" onclick="setFt('${k}')">${n}</button>`).join('')}</div>`);
@@ -1444,11 +1469,11 @@ function stuListHtml(list,t){
     return `<button class="stu sq ${c.bal<0?'late':''}" data-sn="${esc(s.name.toLowerCase())}" data-ty="${stuType(s)}" onclick="openRep('${s.id}')">
       <span class="nm2">${esc(s.name)}</span>
       <span class="gb">${g?stuTypeL(s)+' '+esc(g.name):stuTypeL(s)}</span>
-      <small class="dt">${s.days.map(i=>t.days[i]).join(' · ')||'—'}${s.time?' · '+esc(s.time):''}</small>
+      <small class="dt">${s.days.map(i=>t.days[i]).join(' · ')||'—'}${stTmList(s)?' · '+esc(stTmList(s)):''}</small>
       <span class="bl ${c.bal<0?'neg':c.bal>0?'pos':''}">${bl}</span></button>`}).join('')+'</div>';
   return '<div class="mlist" id="mlistx">'+list.map(s=>{const c=calc(s);const bl=c.bal<0?t.owes+' '+fmt(-c.bal):c.bal>0?t.has+' '+fmt(c.bal):t.settled;
     return `<button class="stu ${c.bal<0?'late':''}" data-sn="${esc(s.name.toLowerCase())}" data-ty="${stuType(s)}" onclick="openRep('${s.id}')">
-      <span class="nm"><b>${esc(s.name)}</b><small>${s.days.map(i=>t.days[i]).join(' · ')||'—'}${s.time?' · '+esc(s.time):''}</small></span>
+      <span class="nm"><b>${esc(s.name)}</b><small>${s.days.map(i=>t.days[i]).join(' · ')||'—'}${stTmList(s)?' · '+esc(stTmList(s)):''}</small></span>
       <span class="bl ${c.bal<0?'neg':c.bal>0?'pos':''}">${bl}</span><span class="go">${S.lang==='ar'?'‹':'›'}</span></button>`}).join('')+'</div>'}
 function setView(v){S.stuView=v;save();
   document.querySelectorAll('#vsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -1473,7 +1498,7 @@ const _rh14=repHtml;repHtml=function(s){let h=_rh14(s);const c=calc(s),t=T();con
 function weekGridInner(){const t=T(),order=[6,0,1,2,3,4,5];
   const cols=order.map(di=>{const it=[];
     S.groups.forEach(g=>{const M=members(g.id).filter(s=>s.days.includes(di));if(!M.length)return;
-      it.push({tm:g.time||(M.map(s=>s.time).find(Boolean)||''),ty:g.type,nm:g.name,cnt:M.length})});
+      it.push({tm:gTm(g,di)||(M.map(s=>stTm(s)).find(Boolean)||''),ty:g.type,nm:g.name,cnt:M.length})});
     S.students.filter(s=>!(S.groups||[]).some(g=>g.id===s.gid)&&s.days.includes(di)).forEach(s=>it.push({tm:s.time||'',ty:'private',nm:s.name,cnt:0}));
     it.sort((a,b)=>{const x=parseTime(a.tm),y=parseTime(b.tm);return x&&y?(x.h*60+x.mi)-(y.h*60+y.mi):x?-1:y?1:0});
     return `<div class="wgc"><b>${t.days[di]}</b>${it.map(x=>`<div class="wgb ${x.ty}"><b>${esc(x.nm)}</b><small>${x.tm?esc(x.tm):''}${x.cnt?' · '+x.cnt+' '+X('طالب','st'):''}</small></div>`).join('')||'<small class="wge">—</small>'}</div>`}).join('');
@@ -1719,9 +1744,9 @@ function quickWa(id){const s=stu(id);if(!s)return;
 /* ---------- 2) monthly collection ---------- */
 function collectCard(){const m=sm,ar=S.lang==='ar';
   const rows=S.students.map(s=>monthCalc(s,m));
-  const due=rows.reduce((n,x)=>n+x.due,0),paid=rows.reduce((n,x)=>n+x.paid,0);
+  const due=rows.reduce((n,x)=>n+x.due,0)+gbMonth(m,'due'),paid=rows.reduce((n,x)=>n+x.paid,0)+gbMonth(m,'paid');
   const rest=Math.max(0,due-paid),pct=due?Math.round(paid/due*100):0,bar=Math.min(100,Math.max(0,pct));
-  const owing=rows.filter(x=>x.due-x.paid>0.5).length;
+  const owing=rows.filter(x=>x.due-x.paid>0.5).length+gbOwingN(m);
   const over=due>0&&paid>due+0.5;
   const hint=(!due?(ar?'مفيش حصص متسجلة في الشهر ده.':'No sessions recorded this month.')
     :owing?(ar?'فاضل '+owing+' طالب عليهم متبقي.':owing+' student(s) still owe.')
@@ -3260,4 +3285,461 @@ body.phone .tabbar,body.phone .toast,body.phone #rep{width:min(480px,100vw)!impo
 })();
 </script>
 
+<style id="v37">
+/* v37: a time for each day of a group */
+.g37{margin-top:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft)}
+.g37 label.h{margin-top:0}
+.g37 .r37{display:flex;align-items:center;gap:10px;margin-top:8px}
+.g37 .r37 b{flex:0 0 76px;font-size:14px}
+.g37 .r37 input{flex:1 1 auto;min-width:0;margin:0}
+</style>
+<script>
+/* ===== v37: each weekday of a group can have its own time ===== */
+(function(){
+  var st=null;
+  function daysChecked(){return [].slice.call(document.querySelectorAll('#g_d input')).filter(function(x){return x.checked}).map(function(x){return +x.value})}
+  function sync(){
+    var gt=document.getElementById('g_t');if(!gt||!st)return;
+    var col=gt.parentNode,w=document.getElementById('g_t37'),ds=daysChecked();
+    if(ds.length>=2){
+      /* leaving single mode: the single field's value is the default for days with no time yet */
+      if(!st.multi){ds.forEach(function(i){if(st.v[i]==null)st.v[i]=gt.value});st.multi=true}
+      col.style.display='none';w.hidden=false;
+      var days=T().days,h='<label class="h">'+X('موعد كل يوم','Time for each day')+'</label>';
+      ds.forEach(function(i){if(st.v[i]==null)st.v[i]=gt.value;
+        h+='<div class="r37"><b>'+esc(days[i])+'</b><input type="time" data-d="'+i+'" value="'+esc(st.v[i]||'')+'"></div>'});
+      w.innerHTML=h;
+      w.querySelectorAll('input').forEach(function(el){el.addEventListener('input',function(){st.v[el.dataset.d]=el.value})});
+    }else{
+      if(st.multi){if(ds.length===1&&st.v[ds[0]]!=null)gt.value=st.v[ds[0]];st.multi=false}
+      col.style.display='';w.hidden=true;w.innerHTML=''}
+  }
+  var _gForm=gForm;
+  gForm=function(gid){
+    _gForm(gid);
+    try{
+      var g=gid?grp(gid):null,gt=document.getElementById('g_t');if(!gt)return;
+      st={v:{},multi:false};
+      if(g&&g.times)Object.keys(g.times).forEach(function(k){st.v[k]=t24(g.times[k])});
+      var w=document.createElement('div');w.id='g_t37';w.className='g37';w.hidden=true;
+      gt.closest('.row').insertAdjacentElement('beforebegin',w);
+      document.getElementById('g_d').addEventListener('change',sync);
+      /* a group saved with per-day times opens in per-day mode, an old group opens as before */
+      sync();
+    }catch(e){if(window.console)console.error('v37',e)}
+  };
+  var _gSave=gSave;
+  gSave=function(gid){
+    var times=null,first='';
+    try{
+      var gt=document.getElementById('g_t'),ds=daysChecked();
+      if(st&&gt&&st.multi&&ds.length>=2){
+        var vals=ds.map(function(i){return t12(st.v[i]||'')});
+        first=document.querySelector('#g_t37 input')?document.querySelector('#g_t37 input').value:'';
+        if(vals.some(function(v){return v!==vals[0]})){times={};ds.forEach(function(i,k){times[i]=vals[k]})}
+        gt.value=st.v[ds[0]]||'';
+      }
+    }catch(e){if(window.console)console.error('v37',e)}
+    var chk=document.getElementById('g_n');
+    _gSave(gid);
+    try{
+      if(chk&&chk.isConnected)return;      /* the form is still open: nothing was saved */
+      var g=gid?grp(gid):S.groups[S.groups.length-1];
+      if(g){if(times)g.times=times;else delete g.times;save();render();openGroup(g.id)}
+    }catch(e){if(window.console)console.error('v37',e)}
+  };
+  try{
+    TR.ar.vTxt='الإصدار 37 — كل يوم في المجموعة ممكن يبقى له موعد مختلف';TR.en.vTxt='Version 37 — each day in a group can have its own time';
+    WN.ar.push({e:'🕓',t:'موعد لكل يوم في المجموعة',s:'جديد في الإصدار 37',b:'في بيانات المجموعة، لو اخترت أكتر من يوم بيظهر موعد لكل يوم (مثلاً الأحد 4 والثلاثاء 6). شاشة اليوم والتذكيرات والجدول ورسايل أولياء الأمور بتاخد موعد اليوم نفسه. المجموعات القديمة زي ما هي.'});
+    WN.en.push({e:'🕓',t:'A time for each group day',s:'New in version 37',b:'In the group form, when you pick more than one day, each day gets its own time (for example Sunday at 4 and Tuesday at 6). The Today screen, reminders, schedule and parent messages use that day\'s own time. Existing groups stay as they are.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v37'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+
+<style id="v38s">
+.gbx{border:1.5px solid var(--or,#f97316);border-radius:14px;padding:12px;margin-top:12px;background:var(--soft)}
+.gbx h3{margin:0 0 6px;font-size:15px;color:var(--navy,#1e3a5f)}
+.gbx .pay{font-size:13px;color:var(--mut);margin-bottom:8px;word-break:break-word}
+.gbx .inc3{margin-top:6px}
+.gbx .pl{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.gbx .pl b{flex:1}
+.gbsw{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:800}
+.gbsw input{width:22px;height:22px;flex:none}
+#g_gbx{border:1.5px solid var(--or,#f97316);border-radius:14px;padding:4px 12px 12px;margin-top:8px}
+.bk-c{font-weight:800;margin:8px 0;font-size:14px}.bk-c .skp{color:var(--mut);font-weight:600;font-size:12.5px;display:block;margin-top:2px}
+.lrow.grow b::before{content:'👥 '}
+</style>
+<script id="v38j">
+(function(){
+  var ar=function(){return S.lang!=='en'};
+  var iso=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  function tomorrow(){var t=new Date(today()+'T12:00:00');t.setDate(t.getDate()+1);return iso(t)}
+  function nextMonth1(){var t=new Date(today()+'T12:00:00');return iso(new Date(t.getFullYear(),t.getMonth()+1,1,12))}
+  /* students of a group-billed group keep dues only for sessions before gbFrom */
+  var _c=calc;calc=function(s){var c=_c(s),g=gbOf(s);if(!g)return c;
+    var L=c.L.filter(function(x){return g.gbFrom&&x.date<g.gbFrom});
+    var p=L.filter(function(x){return x.status==='present'}).length,a=L.filter(function(x){return x.status==='absent'}).length;
+    var cnt=p+(s.chargeAbsent?a:0);
+    if(s.fee==='month'){var ms=new Set(L.filter(function(x){return x.status==='present'||(x.status==='absent'&&s.chargeAbsent)}).map(function(x){return x.date.slice(0,7)}));c.due=ms.size*(+s.price||0)}
+    else c.due=cnt*(+s.price||0);
+    c.bal=c.paid-c.due;return c};
+  var _m=monthCalc;monthCalc=function(s,m){var r=_m(s,m),g=gbOf(s);if(!g)return r;
+    var L=r.L.filter(function(x){return g.gbFrom&&x.date<g.gbFrom}),p=L.filter(function(x){return x.status==='present'}).length,a=L.filter(function(x){return x.status==='absent'}).length;
+    var cnt=p+(s.chargeAbsent?a:0);r.due=s.fee==='month'?(cnt>0?(+s.price||0):0):cnt*(+s.price||0);r.bal=calc(s).bal;return r};
+  /* ---- group form ---- */
+  var _gForm=gForm;gForm=function(gid){_gForm(gid);
+    try{var g=gid?grp(gid):{},mb=$('mbody'),last=mb.lastElementChild;if(!last)return;
+      var on=!!g.gb;
+      last.insertAdjacentHTML('beforebegin',
+       '<label class="gbsw"><input type="checkbox" id="g_gb" '+(on?'checked':'')+' onchange="$(\'g_gbx\').style.display=this.checked?\'\':\'none\'">💼 '+X('الحساب على المجموعة','Bill the group')+'</label>'+
+       '<div class="hint" style="margin-top:2px">'+X('صاحب المجموعة هو اللي بيدفع، مش كل طالب لوحده. الطلاب بيتضافوا من غير حساب فردي.','The group owner pays, not each student. Students are added with no individual billing.')+'</div>'+
+       '<div id="g_gbx" style="display:'+(on?'':'none')+'"><label>'+X('المبلغ على المجموعة (للحصة أو للشهر حسب طريقة الحساب فوق)','Amount for the group (per session or per month, as billing above)')+' ('+esc(L$())+')</label><input id="g_gba" type="number" inputmode="decimal" min="0" value="'+(g.gbAmt||'')+'">'+
+       '<label>'+X('صاحب المجموعة (اللي بيدفع)','Group owner (the payer)')+'</label><input id="g_gbn" value="'+esc(g.payer||'')+'">'+
+       '<label>'+X('رقم صاحب المجموعة','Payer phone')+'</label><input id="g_gbp" dir="ltr" inputmode="tel" value="'+esc(g.payerPhone||'')+'"></div>');
+    }catch(e){console.error('v38',e)}};
+  var _gSave=gSave;gSave=function(gid){
+    var chk=$('g_gb');if(!chk)return _gSave(gid);
+    var on=chk.checked,amt=+$('g_gba').value||0,pn=$('g_gbn').value.trim(),pp=$('g_gbp').value.trim();
+    var g0=gid?grp(gid):null,was=!!(g0&&g0.gb),from=g0?g0.gbFrom:'',msg='';
+    if(on&&!(amt>0))return alert(X('اكتب المبلغ اللي على المجموعة','Enter the amount for the group'));
+    if(on&&!was&&g0){var M=members(gid),owing=M.reduce(function(n,s){var b=calc(s).bal;return b<0?n-b:n},0),hist=M.some(function(s){return S.records.some(function(r){return r.sid===s.id})||S.payments.some(function(p){return p.sid===s.id})});
+      var monthly=($('g_f').value==='month');from=hist?(monthly?nextMonth1():tomorrow()):'';
+      if(owing>0){if(!confirm(X('على الطلاب دلوقتي '+fmt(owing)+' '+L$()+'. المبالغ دي هتفضل ظاهرة على الطلاب زي ما هي، ومش هتتمسح. من '+dfm(from)+' الحصص بتتحسب على المجموعة بس، من غير حساب على الطلاب. تكمّل؟','Students currently owe '+fmt(owing)+' '+L$()+'. Those dues stay visible on the students and are not deleted. From '+dfm(from)+' sessions are billed to the group only, with no student billing. Continue?')))return}}
+    if(!on&&was){if(!confirm(X('إلغاء الحساب على المجموعة؟ دفعات المجموعة المسجلة هتفضل في الدخل، والطلاب هيرجعوا يتحسبوا بشكل فردي.','Turn off group billing? Recorded group payments stay in income, and students go back to individual billing.')))return}
+    var nm=$('g_n');_gSave(gid);
+    try{if(nm&&nm.isConnected)return;var g=gid?grp(gid):S.groups[S.groups.length-1];if(!g)return;
+      if(on){g.gb=true;g.gbAmt=amt;g.payer=pn;g.payerPhone=pp;if(!was)g.gbFrom=gid?from:''}else{g.gb=false}
+      save();render();openGroup(g.id)}catch(e){console.error('v38',e)}};
+  /* ---- group payments ---- */
+  window.gPayAdd=function(gid){var a=+$('gp_a').value;if(!a)return alert(T().needAmt);var g=grp(gid);
+    S.payments.push({id:uid(),gid:gid,gname:g?g.name:'',date:$('gp_d').value||today(),amount:a,note:$('gp_n').value.trim()});save();render();openGroup(gid);toast(T().saved)};
+  window.gPayDel=function(gid,id){if(!confirm(T().confDelPay))return;S.payments=S.payments.filter(function(x){return x.id!==id});save();render();openGroup(gid);toast(T().saved)};
+  window.remindG=function(gid){var g=grp(gid);if(!g)return;
+    if(!waNum(g.payerPhone))return alert(X('مفيش رقم لصاحب المجموعة. أضفه من «تعديل المجموعة».','No payer phone saved. Add it from Edit group.'));
+    var c=gCalc(g);if(c.bal>=0)return toast(X('حساب المجموعة مسدد ✓','Group account is settled ✓'));
+    var a=fmt(-c.bal),cur=L$(),tn=S.teacher;
+    var m=ar()?'السلام عليكم ورحمة الله 🌸\n'+(g.payer?'أ/ '+g.payer+'،\n':'')+'بنفكّر حضرتك بمستحقات مجموعة «'+g.name+'»: المتبقي '+a+' '+cur+'.\nشكراً لتعاونكم'+(tn?'\nأ/ '+tn:''):
+      'Hello 🌸\n'+(g.payer?g.payer+',\n':'')+'a friendly reminder about the fees for the group "'+g.name+'": '+a+' '+cur+' remaining.\nThank you'+(tn?'\n'+tn:'');
+    waOpen(g.payerPhone,m);toast(X('فتح واتساب بالرسالة ✓','WhatsApp opened ✓'))};
+  var _og=openGroup;openGroup=function(gid){_og(gid);
+    try{var g=grp(gid),mb=$('mbody');if(!g||!mb)return;
+      var hasPay=S.payments.some(function(p){return p.gid===gid});
+      var gbtn=mb.querySelector('.gb');
+      if(gbtn)gbtn.insertAdjacentHTML('beforeend','<button class="g" onclick="bulkAdd(\''+gid+'\')">👥 '+X('إضافة طلاب','Add students')+'</button>'+(g.gb?'<button class="ok" onclick="remindG(\''+gid+'\')">💬 '+X('ذكّر صاحب المجموعة','Remind the owner')+'</button>':''));
+      if(g.gb){var mt=mb.querySelector('.meta');if(mt){var old=(g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session'))+' '+fmt(g.price||0)+' '+L$();mt.innerHTML=mt.innerHTML.replace(old,'💼 '+(g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session'))+' '+fmt(g.gbAmt||0)+' '+L$()+' '+X('على المجموعة','for the group'))}}
+      if(g.gb){
+        mb.querySelectorAll('.mrow').forEach(function(r){var b=r.querySelector('b[onclick*="openRep"]');if(!b)return;var m=/openRep\('([^']+)'/.exec(b.getAttribute('onclick')),s=m&&stu(m[1]);
+          if(s&&calc(s).bal>=0){var sp=r.querySelector('span');if(sp){sp.className='';sp.textContent='💼 '+X('على المجموعة','on group');sp.style.fontSize='12px';sp.style.color='var(--mut)'}}})}
+      if(!g.gb&&!hasPay)return;
+      var c=gCalc(g),P=S.payments.filter(function(p){return p.gid===gid}).sort(function(a,b){return a.date<b.date?1:-1});
+      var h='<div class="gbx" id="gbx"><h3>💼 '+X('حساب المجموعة','Group account')+(g.gb?'':' ('+X('متوقف','off')+')')+'</h3>'+
+        '<div class="pay">'+X('صاحب المجموعة','Owner')+': <b>'+esc(g.payer||'—')+'</b> · <span dir="ltr">'+esc(g.payerPhone||'—')+'</span><br>'+
+        fmt(g.gbAmt||0)+' '+L$()+' '+(g.fee==='month'?X('للشهر','per month'):X('للحصة','per session'))+' · '+c.n+' '+X('حصة محسوبة','sessions counted')+(((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||''))?' · '+X('من','from')+' '+dfm((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||'')):'')+'</div>'+
+        '<div class="inc3"><div class="stat"><b>'+fmt(c.due)+'</b>'+X('المستحق','Due')+'</div><div class="stat"><b>'+fmt(c.paid)+'</b>'+X('المدفوع','Paid')+'</div><div class="stat"><b class="'+(c.bal<0?'neg':'pos')+'">'+fmt(c.bal<0?-c.bal:0)+'</b>'+X('متأخر','Late')+'</div></div>'+
+        '<label>'+X('دفعة جديدة من صاحب المجموعة','New payment from the owner')+'</label><div class="row"><input id="gp_a" type="number" inputmode="decimal" placeholder="'+X('المبلغ','Amount')+'"><input id="gp_d" type="date" value="'+today()+'"></div>'+
+        '<input id="gp_n" placeholder="'+X('ملاحظة (اختياري)','Note (optional)')+'" style="margin-top:6px"><div class="row" style="margin-top:8px"><button class="ok" onclick="gPayAdd(\''+gid+'\')">'+X('تسجيل الدفعة','Save payment')+'</button></div>'+
+        P.map(function(p){return '<div class="pl"><span>'+dfm(p.date)+'</span><b>'+fmt(p.amount)+' '+L$()+(p.note?' · '+esc(p.note):'')+'</b><button class="sm fit bad" onclick="gPayDel(\''+gid+'\',\''+p.id+'\')">✕</button></div>'}).join('')+'</div>';
+      var inc=mb.querySelector('.inc3');if(inc)inc.insertAdjacentHTML('afterend',h)
+    }catch(e){console.error('v38',e)}};
+  /* ---- late list: group rows once ---- */
+  lateCard=function(){var t=T();
+    var L=S.students.map(function(s){return{s:s,c:calc(s)}}).filter(function(x){return x.c.bal<0}).map(function(x){return{k:'s',s:x.s,amt:-x.c.bal}});
+    S.groups.filter(gbOn).forEach(function(g){var c=gCalc(g);if(c.bal<0)L.push({k:'g',g:g,amt:-c.bal})});
+    L.sort(function(a,b){return b.amt-a.amt});
+    if(!L.length)return '<div class="card noprint" id="sec-late"><div class="hd"><h2>'+t.lateT+'</h2></div><div class="empty">'+t.noLate+'</div></div>';
+    var tot=L.reduce(function(n,x){return n+x.amt},0);
+    return '<div class="card latecard noprint" id="sec-late"><div class="hd"><h2>'+t.lateT+' ('+L.length+')</h2><span class="owechip">'+t.lateTot+': '+fmt(tot)+' '+L$()+'</span></div>'+
+      L.map(function(x){return x.k==='s'?
+        '<div class="lrow"><b>'+esc(x.s.name)+'</b><span class="amt">'+fmt(x.amt)+' '+L$()+'</span><button class="ok sm fit" onclick="remind(\''+x.s.id+'\')">'+ic('msg',16)+' '+t.remind+'</button><button class="sm fit" onclick="openRep(\''+x.s.id+'\')">'+t.open+'</button></div>':
+        '<div class="lrow grow"><b>'+esc(x.g.name)+' <small style="color:var(--mut)">'+X('(الحساب على المجموعة)','(group billed)')+'</small></b><span class="amt">'+fmt(x.amt)+' '+L$()+'</span><button class="ok sm fit" onclick="remindG(\''+x.g.id+'\')">'+ic('msg',16)+' '+X('ذكّر صاحب المجموعة','Remind owner')+'</button><button class="sm fit" onclick="openGroup(\''+x.g.id+'\')">'+t.open+'</button></div>'}).join('')+'</div>'};
+  /* ---- student message: no pay reminder to a student of a group-billed group ---- */
+  var _mm=msgModal;msgModal=function(sid){_mm(sid);try{var s=stu(sid),g=gbOf(s);if(!g)return;
+    var b=document.querySelector('#mgk button[data-k="pay"]');if(b)b.remove();
+    var h=document.querySelector('#mbody .meta');if(h)h.insertAdjacentHTML('afterend','<div class="hint">'+X('الحساب على المجموعة. تذكير الدفع بيروح لصاحب المجموعة من شاشة المجموعة.','This group is billed as a whole. The payment reminder goes to the group owner from the group screen.')+'</div>')}catch(e){console.error('v38',e)}};
+  /* ---- collect picker: group-billed groups on top ---- */
+  var _vc=window.v26Collect;window.v26Collect=function(){_vc();try{var gs=S.groups.filter(gbOn);if(!gs.length)return;var l=document.querySelector('#mbody .mlist');
+    if(!l){$('mbody').innerHTML='<h2>💰 '+X('تحصيل دفعة','Collect a payment')+'</h2><div class="mlist" style="margin-top:10px"></div>';l=document.querySelector('#mbody .mlist');$('modal').classList.add('show')}
+    l.insertAdjacentHTML('afterbegin',gs.map(function(g){var c=gCalc(g);return '<button type="button" class="stu" onclick="openGroup(\''+g.id+'\');setTimeout(function(){var p=$(\'gp_a\');if(p)p.scrollIntoView({block:\'center\'})},160)"><span class="nm"><b>👥 '+esc(g.name)+'</b><small>'+(c.bal<0?X('على المجموعة ','group owes ')+fmt(-c.bal)+' '+L$():X('مسدد','Settled'))+'</small></span><span class="go">‹</span></button>'}).join(''))}catch(e){console.error('v38',e)}};
+  /* ---- bulk add ---- */
+  function norm(n){return n.replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase()}
+  function parseNames(txt,gid){var have=new Set(members(gid).map(function(s){return norm(s.name)})),seen=new Set(),add=[],skip=[];
+    String(txt).split(/\r?\n/).forEach(function(l){var n=l.replace(/^[\s\-•*·]*[0-9٠-٩]+\s*[\.\-\)\]،:]\s*/,'').replace(/^[\s\-•*·]+/,'').replace(/\s+/g,' ').trim();if(!n)return;
+      var k=norm(n);if(have.has(k)||seen.has(k))skip.push(n);else{seen.add(k);add.push(n)}});return{add:add,skip:skip}}
+  window.bulkAdd=function(gid){var g=grp(gid);if(!g)return;
+    $('mbody').innerHTML='<div class="hd"><h2>👥 '+X('إضافة طلاب','Add students')+' — '+esc(g.name)+'</h2><button class="fit sm" onclick="openGroup(\''+gid+'\')">✕</button></div>'+
+     '<div class="hint" style="margin-top:0">'+X('الصق الأسماء، اسم في كل سطر. كلهم هيتضافوا للمجموعة دي مرة واحدة'+(g.gb?'، من غير حساب على الطالب (الحساب على المجموعة).':'.'),'Paste the names, one per line. All are added to this group at once'+(g.gb?', with no student billing (the group is billed).':'.'))+'</div>'+
+     '<textarea id="ba_t" rows="9" style="width:100%;margin-top:8px" oninput="bulkCount(\''+gid+'\')" placeholder="'+X('أحمد محمد\nمنى علي\n…','Ahmed Mohamed\nMona Ali\n…')+'"></textarea>'+
+     '<div class="bk-c" id="ba_c"></div><div class="row" style="margin-top:8px"><button class="ok" id="ba_b" onclick="bulkSave(\''+gid+'\')" disabled>'+X('إضافة','Add')+'</button><button onclick="openGroup(\''+gid+'\')">'+T().cancel+'</button></div>';
+    $('modal').classList.add('show');document.body.style.overflow='hidden';bulkCount(gid)};
+  window.bulkCount=function(gid){var r=parseNames($('ba_t').value,gid),c=$('ba_c'),b=$('ba_b');
+    c.innerHTML=X('هيتضاف','Will add')+': <span class="'+(r.add.length?'pos':'')+'">'+r.add.length+'</span> '+X('طالب','students')+(r.skip.length?'<span class="skp">'+X('اتجاهل (مكرر)','Skipped (duplicate)')+': '+r.skip.length+' — '+esc(r.skip.slice(0,4).join('، '))+(r.skip.length>4?'…':'')+'</span>':'');
+    b.disabled=!r.add.length;b.textContent=r.add.length?X('إضافة '+r.add.length+' طالب','Add '+r.add.length+' students'):X('إضافة','Add')};
+  window.bulkSave=function(gid){var g=grp(gid);if(!g)return;var r=parseNames($('ba_t').value,gid);if(!r.add.length)return;
+    r.add.forEach(function(n){S.students.push({id:uid(),name:n,phone:'',price:+g.price||0,perWeek:'',days:(g.days||[]).slice(),start:today(),time:g.time||'',chargeAbsent:false,gid:gid,fee:g.fee==='month'?'month':'session'})});
+    save();render();openGroup(gid);toast(X('اتضاف '+r.add.length+' طالب'+(r.skip.length?' · اتجاهل '+r.skip.length+' مكرر':''),r.add.length+' students added'+(r.skip.length?' · '+r.skip.length+' duplicates skipped':'')))};
+  try{
+    TR.ar.vTxt='الإصدار 38 — إضافة طلاب دفعة واحدة وحساب على المجموعة';TR.en.vTxt='Version 38 — bulk add students and group billing';
+    WN.ar.push({e:'💼',t:'حساب على المجموعة وإضافة طلاب دفعة واحدة',s:'جديد في الإصدار 38',b:'جوه المجموعة دوس «إضافة طلاب» والصق الأسماء، كل اسم في سطر، وكلهم يتضافوا مرة واحدة والمكرر بيتجاهل. ولو صاحب المجموعة هو اللي بيدفع، شغّل «الحساب على المجموعة» في بيانات المجموعة: المبلغ والدفعات والمتأخرات على المجموعة مش على كل طالب، وتذكير الدفع بيروح لرقم صاحب المجموعة. المجموعات القديمة زي ما هي.'});
+    WN.en.push({e:'💼',t:'Group billing and bulk add',s:'New in version 38',b:'Inside a group tap "Add students", paste the names one per line and they are all added at once, duplicates skipped. If the group owner pays, turn on "Bill the group" in the group form: the amount, payments and late money sit on the group instead of each student, and the payment reminder goes to the owner\'s number. Existing groups stay as they are.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v38'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+<style id="v39s">
+html.pm body>*:not(#pv){display:none!important}
+html.pm,html.pm body{background:#f4f6fb!important}
+#pv{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#f4f6fb;color:#14284b;font-family:inherit;-webkit-overflow-scrolling:touch}
+#pv .w{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+#pv .hd{background:#14284b;color:#fff;border-radius:18px;padding:16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#pv .hd b{font-size:17px;display:block}#pv .hd small{opacity:.8;font-size:12.5px}
+#pv .lg{background:#f97316;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+#pv .c{background:#fff;border-radius:16px;padding:14px;margin-top:12px;box-shadow:0 1px 4px rgba(20,40,75,.08)}
+#pv h2{font-size:16px;margin:0 0 10px;color:#14284b}
+#pv .nm{font-size:20px;font-weight:900;margin:0}
+#pv .snap{font-size:12.5px;color:#6b7690;margin-top:4px;line-height:1.6}
+#pv .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pv .st{background:#f4f6fb;border-radius:12px;padding:10px 4px;text-align:center;font-size:12.5px;color:#6b7690}
+#pv .st b{display:block;font-size:20px;color:#14284b}
+#pv .pos{color:#1f8a4c!important}#pv .neg{color:#d93025!important}
+#pv .big{border-radius:14px;padding:12px;text-align:center;font-weight:900;font-size:17px;margin-top:10px}
+#pv .big.ok{background:#e6f6ec;color:#1f8a4c}#pv .big.bad{background:#fdeceb;color:#d93025}#pv .big.nt{background:#eef2fb;color:#14284b}
+#pv .row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e8ecf5;font-size:14px}
+#pv .row:last-child{border-bottom:0}
+#pv .chip{font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:99px}
+#pv .chip.p{background:#e6f6ec;color:#1f8a4c}#pv .chip.a{background:#fdeceb;color:#d93025}#pv .chip.c{background:#eef2fb;color:#6b7690}
+#pv .bar{height:8px;background:#e8ecf5;border-radius:6px;margin-top:6px;overflow:hidden}#pv .bar i{display:block;height:100%;background:#f97316}
+#pv .ct{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#pv .ct a{display:block;text-align:center;text-decoration:none;font-weight:800;padding:12px;border-radius:12px;background:#14284b;color:#fff;font-size:14.5px}
+#pv .ct a.w2{background:#25a244}
+#pv .ro{text-align:center;font-size:12px;color:#6b7690;margin-top:14px}
+#pl_msg{display:none}
+@media(prefers-color-scheme:dark){html.pm,html.pm body,#pv{background:#0f1a30!important;color:#e8ecf5}#pv h2,#pv .st b{color:#fff}#pv .c{background:#17264a}#pv .st{background:#0f1a30}#pv .row{border-color:#243556}}
+</style>
+<script id="v39j">
+(function(){
+  var PM=!!window.__PARENT;
+  /* ---------- shared: payload <-> link ---------- */
+  function b64e(str){var b=unescape(encodeURIComponent(str));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
+  var ST={present:'p',absent:'a',cancelled:'c'};
+  function ymd(d){return d.slice(2,4)+d.slice(5,7)+d.slice(8,10)}
+  function unymd(s){return '20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6)}
+  /* ================= teacher side ================= */
+  if(!PM){
+    function payload(s){
+      var c=calc(s),b=bcGet(),g=gbOf(s);
+      var L=c.L.filter(function(x){return ST[x.status]}).slice(-60);
+      var o={v:1,n:s.name,tn:b.name||S.teacher||'',ts:b.subj||'',tp:b.phone||'',wa:waNum(b.phone),cur:L$(),l:S.lang==='en'?'en':'ar',at:today(),
+        p:c.p,a:c.a,c:c.c,s:L.map(function(x){return ymd(x.date)+ST[x.status]}),
+        pr:+s.price||0,fe:s.fee==='month'?'m':'s',
+        ex:examsOf(s.id).map(function(e){return [e.title,e.date,+e.scores[s.id],+e.max||0]})};
+      if(g){o.gb=1;if(c.due||c.paid){o.d=c.due;o.pd=c.paid}}else{o.d=c.due;o.pd=c.paid;
+        o.py=S.payments.filter(function(x){return x.sid===s.id}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,40).map(function(x){return [ymd(x.date),+x.amount||0]})}
+      return o}
+    function baseUrl(){return location.href.split('#')[0].split('?')[0]}
+    window.parentLinkOf=function(id){var s=stu(id);return baseUrl()+'#p='+b64e(JSON.stringify(payload(s)))};
+    window.parentLink=function(id){var s=stu(id);if(!s)return;
+      var ar=S.lang!=='en',http=/^https?:$/.test(location.protocol),url=http?parentLinkOf(id):'',b=bcGet();
+      var warn=[];
+      if(!http)warn.push(X('التطبيق مفتوح من ملف على الجهاز، مش من رابط على الإنترنت. اللينك مش هيفتح عند ولي الأمر. افتح التطبيق من رابطه الأساسي وجرب تاني.','The app is opened from a file, not from a web address, so the link will not open for the parent. Open the app from its web address and try again.'));
+      if(http&&!b.phone)warn.push(X('رقمك مش مسجل في «بطاقتي»، فهيظهر اسمك من غير رقم. أضفه من «بطاقتي».','Your number is not set in "My card", so only your name will show. Add it in "My card".'));
+      if(url.length>7000)warn.push(X('اللينك طويل شوية. لو ما اتفتحش في واتساب ابعته بالنسخ.','The link is long. If WhatsApp does not open it, copy and send it.'));
+      $('mbody').innerHTML='<div class="hd"><h2>🔗 '+X('لينك ولي الأمر','Parent link')+' — '+esc(s.name)+'</h2><button class="fit sm" onclick="closeM()">✕</button></div>'+
+       '<div class="hint" style="margin-top:0">'+X('ولي الأمر يفتح اللينك على موبايله ويشوف حضور ابنه والمدفوعات والمستحق والدرجات واسمك ورقمك. للقراءة بس، ما يقدر يغيّر حاجة.','The parent opens the link on his phone and sees attendance, payments, dues, grades, and your name and number. Read-only, he cannot change anything.')+'</div>'+
+       '<div class="hint"><b>'+X('مهم:','Note:')+'</b> '+X('اللينك صورة من البيانات النهاردة ('+dfm(today())+'). لو حصل حضور أو دفعة أو درجة جديدة، ابعت لينك جديد.','The link is a snapshot of today ('+dfm(today())+'). After new attendance, a payment or a grade, send a new link.')+'</div>'+
+       '<div class="hint">'+X('بيحتوي: الحضور والغياب (آخر 60 حصة)، المدفوعات، المستحق، الدرجات. مش بيحتوي ملاحظاتك الخاصة ولا بيانات طلاب تانيين.','Contains: attendance (last 60 sessions), payments, dues, grades. It does not contain your private notes or any other student.')+'</div>'+
+       warn.map(function(w){return '<div class="hint neg" style="font-weight:700">⚠ '+w+'</div>'}).join('')+
+       (url?'<textarea id="pl_u" readonly rows="4" dir="ltr" style="width:100%;margin-top:8px;font-size:12px" onclick="this.select()">'+esc(url)+'</textarea>'+
+       '<div class="row" style="margin-top:10px"><button class="ok" onclick="parentLinkSend(\''+id+'\')">'+X('إرسال بواتساب','Send on WhatsApp')+'</button><button onclick="parentLinkCopy()">'+X('نسخ اللينك','Copy link')+'</button></div>'+
+       '<div class="row" style="margin-top:8px"><button onclick="parentLinkOpen(\''+id+'\')">👁 '+X('معاينة زي ما ولي الأمر هيشوفه','Preview as the parent sees it')+'</button><button onclick="closeM()">'+T().close+'</button></div>':
+       '<div class="row" style="margin-top:12px"><button onclick="closeM()">'+T().close+'</button></div>');
+      $('modal').classList.add('show');document.body.style.overflow='hidden'};
+    window.parentLinkMsg=function(s,url){var tn=(bcGet().name||S.teacher||'');return S.lang==='en'?
+      'Hello 🌸\nHere is the follow-up link for '+s.name+': attendance, payments and grades.\n'+url+'\n(It is a snapshot from '+today()+'. I will send a new link when there are updates.)'+(tn?'\n'+tn:''):
+      'السلام عليكم ورحمة الله 🌸\nده لينك متابعة '+s.name+': الحضور والمدفوعات والدرجات.\n'+url+'\n(الصفحة صورة من يوم '+dfm(today())+'، وهبعتلك لينك جديد لما يحصل تحديث)'+(tn?'\nأ/ '+tn:'')};
+    window.parentLinkSend=function(id){var s=stu(id),u=$('pl_u').value;
+      if(!waNum(s.phone))return alert(X('مفيش رقم مسجل للطالب. أضفه من «تعديل» أو انسخ اللينك وابعته.','No number saved for the student. Add it from Edit, or copy the link and send it yourself.'));
+      waOpen(s.phone,parentLinkMsg(s,u));toast(X('فتح واتساب بالرسالة ✓','WhatsApp opened ✓'))};
+    window.parentLinkCopy=function(){var t=$('pl_u');t.select();var done=function(){toast(X('اتنسخ ✓','Copied ✓'))};
+      try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(done,function(){document.execCommand('copy');done()});return}}catch(e){}
+      try{document.execCommand('copy');done()}catch(e){}};
+    window.parentLinkOpen=function(id){var a=document.createElement('a');a.href=$('pl_u').value;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+    /* ---- group start date ---- */
+    var _gF=gForm;gForm=function(gid){_gF(gid);try{var g=gid?grp(gid):{},sw=document.querySelector('#mbody .gbsw');if(!sw)return;
+      sw.insertAdjacentHTML('beforebegin','<label>'+X('تاريخ بداية الحصص','Sessions start date')+'</label><input type="date" id="g_st" value="'+esc(g.start||'')+'"><div class="hint" style="margin-top:2px">'+X('حساب المجموعة بيبدأ من التاريخ ده، والطلاب الجداد بياخدوه كبداية. سيبه فاضي = من يوم إضافة الطالب.','Group billing counts from this date, and new students take it as their start. Empty = from the day a student is added.')+'</div>')}catch(e){console.error('v39',e)}};
+    var _gS=gSave;gSave=function(gid){var st=document.getElementById('g_st'),v=st?st.value:null,nm=document.getElementById('g_n');_gS(gid);
+      try{if(v===null||(nm&&nm.isConnected))return;var g=gid?grp(gid):S.groups[S.groups.length-1];if(!g)return;if(v)g.start=v;else delete g.start;save();render();openGroup(g.id)}catch(e){console.error('v39',e)}};
+    var _fG=fGrp;fGrp=function(){_fG();try{var sel=$('f_g'),g=grp(sel.value);if(g&&g.start&&!sel.dataset.sid&&$('f_s'))$('f_s').value=g.start}catch(e){}};
+    var _bs=window.bulkSave;window.bulkSave=function(gid){var g=grp(gid),n0=S.students.length;_bs(gid);try{if(g&&g.start){S.students.slice(n0).forEach(function(s){s.start=g.start});save();render();openGroup(gid)}}catch(e){console.error('v39',e)}};
+    var _rh=repHtml;repHtml=function(s){var h=_rh(s);
+      var k='<div class="row noprint" style="margin-top:12px">';
+      if(h.indexOf(k)>-1)h=h.replace(k,k+'<button class="ok" onclick="parentLink(\''+s.id+'\')">🔗 '+X('لينك ولي الأمر','Parent link')+'</button>');return h};
+    try{
+      TR.ar.vTxt='الإصدار 39 — لينك ولي الأمر وتاريخ بداية الحصص';TR.en.vTxt='Version 39 — parent link and sessions start date';
+      WN.ar.push({e:'🔗',t:'لينك ولي الأمر',s:'جديد في الإصدار 39',b:'في كارت الطالب دوس «لينك ولي الأمر» وابعته لولي الأمر. هيشوف حضور ابنه والمدفوعات والمستحق والدرجات واسمك ورقمك، للقراءة بس. اللينك صورة من اليوم اللي عملته فيه، فابعت لينك جديد بعد أي تحديث. وفي بيانات المجموعة بقى فيه «تاريخ بداية الحصص»: حساب المجموعة بيبدأ منه والطلاب الجداد بياخدوه كبداية.'});
+      WN.en.push({e:'🔗',t:'Parent link',s:'New in version 39',b:'On the student card tap "Parent link" and send it to the parent. He sees attendance, payments, dues, grades, and your name and number, read-only. The link is a snapshot from the day you create it, so send a new one after any update. Groups also have a "Sessions start date": group billing counts from it and new students take it as their start.'});
+    }catch(e){}
+    var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v39'};
+    try{v28Foot()}catch(e){}
+    return;
+  }
+  /* ================= parent side (read-only) ================= */
+  var D=null,lang='ar';
+  try{D=JSON.parse(b64d(location.hash.slice(3)));lang=D.l==='en'?'en':'ar'}catch(e){D=null}
+  var el=document.createElement('div');el.id='pv';document.body.appendChild(el);
+  function X2(a,e){return lang==='en'?e:a}
+  function e2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function n2(n){return (Math.round((+n||0)*100)/100).toLocaleString('en-US')}
+  function dd(iso){try{return new Date(iso+'T12:00:00').toLocaleDateString(lang==='en'?'en-GB':'ar-EG',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){return iso}}
+  function ph(p){var n=String(p||'').replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).replace(/\D/g,'');if(!n)return '';if(n.indexOf('00')===0)n=n.slice(2);else if(n[0]==='0')n='20'+n.slice(1);return n}
+  function draw(){
+    document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
+    if(!D||!D.n){el.innerHTML='<div class="w"><div class="c"><h2>'+X2('اللينك ده مش شغال','This link does not work')+'</h2><div class="snap">'+X2('اللينك ناقص أو اتقطع في النص. اطلب من المعلم يبعتلك لينك جديد.','The link is incomplete or was cut off. Ask the teacher to send a new one.')+'</div></div></div>';return}
+    var cur=e2(D.cur||''),tot=D.p+D.a,rate=tot?Math.round(D.p/tot*100):null,bal=(D.pd||0)-(D.d||0);
+    var h='<div class="w"><div class="hd"><div><b>'+e2(D.tn||X2('المعلم','Teacher'))+'</b><small>'+e2(D.ts||'')+'</small></div><button class="lg" onclick="window.__pvLang()">'+(lang==='en'?'عربي':'EN')+'</button></div>'+
+     '<div class="c"><p class="nm">'+e2(D.n)+'</p><div class="snap">'+X2('ملخص متابعة الطالب. الصفحة صورة من يوم ','Student follow-up summary. This page is a snapshot from ')+dd(D.at)+X2('. لو فيه تحديث، المعلم هيبعتلك لينك جديد.','. When there are updates, the teacher will send a new link.')+'</div></div>'+
+     '<div class="c"><h2>'+X2('الحضور','Attendance')+'</h2><div class="g3"><div class="st"><b class="pos">'+D.p+'</b>'+X2('حضر','Present')+'</div><div class="st"><b class="neg">'+D.a+'</b>'+X2('غاب','Absent')+'</div><div class="st"><b>'+D.c+'</b>'+X2('ملغاة','Cancelled')+'</div></div>'+
+     (rate==null?'':'<div class="snap">'+X2('نسبة الحضور','Attendance rate')+': <b>'+rate+'%</b></div><div class="bar"><i style="width:'+rate+'%"></i></div>')+
+     (D.s&&D.s.length?'<div style="margin-top:10px">'+D.s.slice().reverse().slice(0,30).map(function(x){var k=x.slice(6);return '<div class="row"><span>'+dd(unymd(x.slice(0,6)))+'</span><span class="chip '+k+'">'+(k==='p'?X2('حضر','Present'):k==='a'?X2('غاب','Absent'):X2('ملغاة','Cancelled'))+'</span></div>'}).join('')+(D.s.length>30?'<div class="snap">'+X2('آخر 30 حصة','Last 30 sessions')+'</div>':'')+'</div>':'')+'</div>';
+    h+='<div class="c"><h2>'+X2('المدفوعات','Payments')+'</h2>';
+    if(D.gb&&D.d===undefined){h+='<div class="big nt">'+X2('الحساب على المجموعة، مفيش مستحقات على الطالب','Billing is on the group, nothing is due from the student')+'</div>'}
+    else{
+      h+='<div class="g3"><div class="st"><b>'+n2(D.d)+'</b>'+X2('المستحق','Due')+'</div><div class="st"><b class="pos">'+n2(D.pd)+'</b>'+X2('المدفوع','Paid')+'</div><div class="st"><b class="'+(bal<0?'neg':'pos')+'">'+n2(Math.abs(bal))+'</b>'+(bal<0?X2('متأخر','Late'):bal>0?X2('مقدّم','Prepaid'):X2('الرصيد','Balance'))+'</div></div>'+
+       '<div class="big '+(bal<0?'bad':'ok')+'">'+(bal<0?X2('المتبقي عليكم ','Remaining: ')+n2(-bal)+' '+cur:bal>0?X2('الحساب مسدد، ومدفوع مقدماً ','Settled, prepaid ')+n2(bal)+' '+cur:X2('الحساب مسدد بالكامل ✓','Fully settled ✓'))+'</div>'+
+       (D.pr?'<div class="snap">'+(D.fe==='m'?X2('الاشتراك الشهري','Monthly fee'):X2('سعر الحصة','Price per session'))+': '+n2(D.pr)+' '+cur+'</div>':'');
+      if(D.gb)h+='<div class="snap">'+X2('الحساب بتاع المجموعة بيتحسب على صاحب المجموعة.','The group account is billed to the group owner.')+'</div>';
+      if(D.py&&D.py.length)h+='<div style="margin-top:8px">'+D.py.map(function(p){return '<div class="row"><span>'+dd(unymd(p[0]))+'</span><b>'+n2(p[1])+' '+cur+'</b></div>'}).join('')+'</div>';
+    }
+    h+='</div>';
+    if(D.ex&&D.ex.length)h+='<div class="c"><h2>'+X2('الدرجات','Grades')+'</h2>'+D.ex.slice().reverse().map(function(x){var pc=x[3]?Math.round(x[2]/x[3]*100):0;return '<div style="margin-bottom:10px"><div class="row" style="border:0;padding:0"><b>'+e2(x[0])+'</b><span>'+n2(x[2])+' / '+n2(x[3])+'</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><div class="snap">'+dd(x[1])+' · '+pc+'%</div></div>'}).join('')+'</div>';
+    var w=D.wa||ph(D.tp);
+    h+='<div class="c"><h2>'+X2('تواصل مع المعلم','Contact the teacher')+'</h2><div class="snap" style="margin:0 0 6px"><b>'+e2(D.tn||'')+'</b>'+(D.tp?' · <span dir="ltr">'+e2(D.tp)+'</span>':'')+'</div>'+
+      (w?'<div class="ct"><a href="tel:+'+w+'">📞 '+X2('اتصال','Call')+'</a><a class="w2" href="https://wa.me/'+w+'">💬 '+X2('واتساب','WhatsApp')+'</a></div>':'<div class="snap">'+X2('رقم المعلم مش مسجل.','The teacher number is not set.')+'</div>')+'</div>';
+    h+='<div class="ro">'+X2('صفحة للقراءة فقط · محفظة المعلم','Read-only page · Teacher Wallet')+'</div></div>';
+    el.innerHTML=h;document.title=(lang==='en'?'Follow-up: ':'متابعة: ')+D.n}
+  window.__pvLang=function(){lang=lang==='en'?'ar':'en';draw();el.scrollTop=0};
+  draw();
+})();
+</script>
+<style id="v40s">
+.sch{--sc:var(--or,#f97316)}
+.sch .s4shd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sch .s4shd h2{margin:0}
+.sch .s4sep{font-size:12.5px;color:var(--mut);margin:4px 0 10px;line-height:1.6}
+.sch .s4nxt{border:1.5px solid var(--or);background:var(--orbg,#fff4ea);border-radius:12px;padding:9px 12px;font-weight:800;font-size:13.5px;margin-bottom:10px}
+.sch .s4rem{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--soft);margin-bottom:10px}
+.sch .s4rem .s4rt{display:flex;align-items:center;gap:8px;font-weight:800}
+.sch .s4rem .s4rt input{width:22px;height:22px;flex:none}
+.sch .s4lead{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.sch .s4lead button{min-height:42px;font-size:14px;font-weight:800}
+.sch .s4lead button.on{background:var(--navy,#14284b);color:#fff;border-color:var(--navy,#14284b)}
+.sch .s4dayc{border:1.5px solid var(--line);border-inline-start:5px solid var(--navy,#14284b);border-radius:14px;padding:8px 12px;margin:8px 0;background:var(--card)}
+.sch .s4dayc.today{border-inline-start-color:var(--or);background:var(--orbg,#fff4ea)}
+.sch .s4dh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sch .s4dh b{font-size:15.5px}
+.sch .s4dh small{color:var(--mut);font-weight:700}
+.sch .s4dh button{width:auto;min-height:0;padding:5px 12px;font-size:12.5px}
+.sch .s4cl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.sch .s4cl .s4tm{flex:0 0 auto;min-width:78px;font-weight:800;font-size:13px;color:var(--navy,#14284b);direction:ltr;text-align:center;background:var(--soft);border-radius:8px;padding:4px 6px}
+.sch .s4cl .s4nm{flex:1 1 auto;min-width:0}.sch .s4cl .s4nm b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
+.sch .s4cl .s4nm small{color:var(--mut);font-size:12.5px}
+.sch .s4none{color:var(--mut);font-size:13px;padding:6px 0 2px}
+.schsub{font-size:15px;font-weight:900;margin:16px 4px 2px;color:var(--navy,#14284b)}
+.schd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.schd label{flex:1 1 70px;text-align:center;padding:9px 4px;border:1.5px solid var(--line);border-radius:10px;font-weight:800;font-size:13px;background:var(--soft);cursor:pointer}
+.schd label.on{background:var(--navy,#14284b);color:#fff;border-color:var(--navy,#14284b)}
+.schd input{display:none}
+</style>
+<script id="v40j">
+(function(){
+  var DAYS=function(){return T().days};
+  function cur(){return S.teachers.find(function(t){return t.id===S.tcur})||S.teachers[0]}
+  function sch(t){t=t||cur();var d=t.d;if(!d.sch||typeof d.sch!=='object')d.sch={};var s=d.sch;if(!Array.isArray(s.classes))s.classes=[];
+    if(![5,10,15].includes(+s.lead))s.lead=10;if(typeof s.on!=='boolean')s.on=true;return s}
+  window.schOf=sch;
+  var pad2=function(n){return String(n).padStart(2,'0')};
+  function hm(str){var m=/^(\d{1,2}):(\d{2})$/.exec(str||'');return m?{h:+m[1],mi:+m[2]}:null}
+  function show(str){var t=hm(str);return t?fmtTime(t):''}
+  function range(c){return show(c.from)+(c.to?' – '+show(c.to):'')}
+  function mins(str){var t=hm(str);return t?t.h*60+t.mi:0}
+  function byTime(a,b){return mins(a.from)-mins(b.from)}
+  function nextClass(){var now=new Date(),nowM=now.getHours()*60+now.getMinutes(),dow=now.getDay(),best=null;
+    sch().classes.forEach(function(c){var add=(c.day-dow+7)%7,at=add*1440+mins(c.from);if(add===0&&mins(c.from)<nowM)at+=7*1440;if(!best||at<best.at)best={at:at,c:c,add:add}});return best}
+  function dayCard(d,dow){var L=sch().classes.filter(function(c){return c.day===d}).sort(byTime),isT=d===dow;
+    return '<div class="s4dayc '+(isT?'today':'')+'"><div class="s4dh"><div><b>'+esc(DAYS()[d])+'</b> <small>'+(isT?X('اليوم · ','Today · '):'')+L.length+' '+X('حصة','classes')+'</small></div><button class="ok" onclick="schForm(null,'+d+')">+ '+X('حصة','Class')+'</button></div>'+
+      (L.length?L.map(function(c){return '<div class="s4cl" onclick="schForm(\''+c.id+'\')"><span class="s4tm">'+esc(range(c))+'</span><span class="s4nm"><b>'+esc(c.name)+'</b><small>'+esc([c.subject,c.room].filter(Boolean).join(' · '))+'</small></span><span style="color:var(--mut)">✎</span></div>'}).join(''):'<div class="s4none">'+X('مفيش حصص في اليوم ده','No classes this day')+'</div>')+'</div>'}
+  function schHtml(){var t=cur(),s=sch(t),dow=new Date().getDay(),has=s.classes.length,nx=nextClass();
+    var order=[0,1,2,3,4].concat([5,6].filter(function(d){return s.classes.some(function(c){return c.day===d})}));
+    var notif=(typeof canNotify==='function'&&canNotify()&&Notification.permission==='granted');
+    var h='<div class="s4shd"><h2>🏫 '+X('جدول المدرسة','School timetable')+'</h2></div>'+
+      '<div class="s4sep"><b>'+esc((t.name||'').trim()||X('المدرس الحالي','Current teacher'))+'</b> · '+X('عالم منفصل: حصصك في المدرسة بس. مفيش طلاب ولا مجموعات ولا فلوس هنا، وهي كمان ما بتدخلش في حاجة برا.','A separate world: only your school classes. No students, groups or money here, and nothing from here goes into them.')+'</div>'+
+      (nx?'<div class="s4nxt">⏭ '+X('الحصة الجاية: ','Next class: ')+(nx.add===0?X('اليوم','today'):nx.add===1?X('بكرة','tomorrow'):esc(DAYS()[nx.c.day]))+' · '+esc(show(nx.c.from))+' · '+esc(nx.c.name)+'</div>':'')+
+      '<div class="s4rem"><label class="s4rt"><input type="checkbox" id="sc_on" '+(s.on?'checked':'')+' onchange="schOn(this.checked)">🔔 '+X('نبّهني قبل كل حصة','Remind me before each class')+'</label>'+
+      '<div class="s4lead" id="sc_lead">'+[5,10,15].map(function(m){return '<button type="button" class="'+(s.lead===m?'on':'')+'" onclick="schLead('+m+')">'+m+' '+X('دقايق','min')+'</button>'}).join('')+'</div>'+
+      '<div class="hint" style="margin-top:6px">'+X('التنبيه بيوصل والتطبيق مفتوح أو متثبت على الموبايل.','The reminder arrives while the app is open or installed on the phone.')+'</div>'+
+      (notif?'':'<div class="row" style="margin-top:8px"><button class="b" onclick="askPerm()">🔔 '+X('فعّل الإشعارات','Turn on notifications')+'</button></div>')+'</div>'+
+      (has?'':'<div class="hint" style="margin-top:0">'+X('ضيف حصصك على الأيام اللي بتشتغل فيها مع الفصول، وهنفكرك قبل كل حصة.','Add your classes on the days you work with classes, and you get a reminder before each one.')+'</div>')+
+      order.map(function(d){return dayCard(d,dow)}).join('')+
+      (!order.includes(5)||!order.includes(6)?'<div class="row" style="margin-top:6px"><button onclick="schForm(null,5)">+ '+X('حصة يوم الجمعة أو السبت','Class on Friday or Saturday')+'</button></div>':'');
+    return h}
+  var _rn=render;render=function(){_rn();try{
+    var p=document.getElementById('hp-school');if(!p)return;var old=document.getElementById('sec-sch');if(old)old.remove();
+    var c=document.createElement('div');c.className='card noprint sch';c.id='sec-sch';c.innerHTML=schHtml();p.insertBefore(c,p.firstChild);
+    var tt=document.getElementById('sch-tt');if(!tt){tt=document.createElement('div');tt.id='sch-tt';tt.className='schsub';tt.textContent='👥 '+X('المدرسين (حسابات التطبيق)','Teachers (app accounts)');c.insertAdjacentElement('afterend',tt)}
+  }catch(e){console.error('v40',e)}};
+  window.schOn=function(v){sch().on=!!v;save();render()};
+  window.schLead=function(m){sch().lead=m;save();render();toast(X('هنفكرك قبل الحصة بـ '+m+' دقايق ✓','Reminder '+m+' min before ✓'))};
+  var ed=null;
+  window.schForm=function(id,day){var s=sch(),c=id?s.classes.find(function(x){return x.id===id}):null;if(id&&!c)return;
+    ed={id:id||'',days:[c?c.day:(day==null?new Date().getDay():day)]};
+    var D=DAYS();
+    $('mbody').innerHTML='<h2>'+(c?X('تعديل حصة','Edit class'):X('حصة جديدة','New class'))+'</h2>'+
+      '<label>'+X('الفصل','Class')+'</label><input id="sc_n" value="'+esc(c?c.name:'')+'" placeholder="'+X('مثال: تانية ثانوي 3','e.g. Grade 11 / 3')+'" enterkeyhint="next">'+
+      '<label>'+X('المادة (اختياري)','Subject (optional)')+'</label><input id="sc_s" value="'+esc(c?c.subject||'':'')+'">'+
+      '<label>'+X('الأيام','Days')+'</label><div class="schd" id="sc_d">'+D.map(function(n,i){return '<label class="'+(ed.days.includes(i)?'on':'')+'"><input type="checkbox" value="'+i+'" '+(ed.days.includes(i)?'checked':'')+' onchange="this.parentNode.classList.toggle(\'on\',this.checked)">'+n+'</label>'}).join('')+'</div>'+
+      '<div class="row"><div><label>'+X('من','From')+'</label><input type="time" id="sc_f" value="'+(c?c.from:'')+'"></div><div><label>'+X('إلى (اختياري)','To (optional)')+'</label><input type="time" id="sc_t" value="'+(c&&c.to?c.to:'')+'"></div></div>'+
+      '<label>'+X('القاعة / ملاحظة (اختياري)','Room / note (optional)')+'</label><input id="sc_r" value="'+esc(c?c.room||'':'')+'">'+
+      '<div class="row" style="margin-top:14px"><button class="ok" onclick="schSave()">'+T().save+'</button><button onclick="closeM()">'+T().cancel+'</button>'+(c?'<button class="bad fit" onclick="schDel(\''+c.id+'\')">'+X('حذف','Delete')+'</button>':'')+'</div>';
+    $('modal').classList.add('show');document.body.style.overflow='hidden'};
+  window.schSave=function(){var s=sch(),n=$('sc_n').value.trim(),f=$('sc_f').value,to=$('sc_t').value;
+    var days=[].slice.call(document.querySelectorAll('#sc_d input:checked')).map(function(x){return +x.value});
+    if(!n)return alert(X('اكتب اسم الفصل','Enter the class name'));
+    if(!days.length)return alert(X('اختار يوم واحد على الأقل','Pick at least one day'));
+    if(!f)return alert(X('اكتب وقت بداية الحصة','Enter the start time'));
+    if(to&&mins(to)<=mins(f))return alert(X('وقت النهاية لازم يكون بعد البداية','End time must be after the start'));
+    var end=to?mins(to):mins(f)+1;
+    var clash=days.some(function(d){return s.classes.some(function(c){if(c.day!==d||c.id===ed.id)return false;var cs=mins(c.from),ce=c.to?mins(c.to):cs+1;return mins(f)<ce&&cs<end})});
+    if(clash&&!confirm(X('فيه حصة تانية في نفس الوقت في أحد الأيام دي. تكمّل؟','Another class overlaps in one of these days. Continue?')))return;
+    var base={name:n,subject:$('sc_s').value.trim(),from:f,to:to||'',room:$('sc_r').value.trim()};
+    var added=0;
+    if(ed.id){var c=s.classes.find(function(x){return x.id===ed.id});var first=days.includes(c.day)?c.day:days[0];Object.assign(c,base,{day:first});days=days.filter(function(d){return d!==first})}
+    days.forEach(function(d){s.classes.push(Object.assign({id:uid(),day:d},base));added++});
+    save();closeM();render();toast(X('اتحفظ ✓','Saved ✓')+(added>1?' ('+added+')':''))};
+  window.schDel=function(id){if(!confirm(X('حذف الحصة دي من الجدول؟','Delete this class from the timetable?')))return;var s=sch();s.classes=s.classes.filter(function(c){return c.id!==id});save();closeM();render()};
+  /* ---- reminders: every teacher's own classes, own lead time ---- */
+  function schTick(){try{var now=new Date(),d=today(),dow=now.getDay(),many=S.teachers.length>1;
+    S.teachers.forEach(function(t){var s=sch(t);if(!s.on)return;
+      s.classes.forEach(function(c){if(c.day!==dow)return;var tm=hm(c.from);if(!tm)return;
+        var at=new Date();at.setHours(tm.h,tm.mi,0,0);var diff=(at-now)/60000;
+        if(diff>s.lead||diff<-1)return;
+        var k='tutor_sch_'+d+'_'+t.id+'_'+c.id;if(localStorage.getItem(k))return;
+        var n=Math.max(1,Math.round(diff)),ttl=X('حصة بعد '+n+' دقيقة','Class in '+n+' min'),
+            body=c.name+(c.subject?' — '+c.subject:'')+' · '+show(c.from)+(c.room?' · '+c.room:'')+(many?' ('+((t.name||'').trim()||X('مدرس','teacher'))+')':'');
+        if(notify(ttl,body,{tag:'sch-'+c.id})){localStorage.setItem(k,'1')}
+        else if(document.visibilityState==='visible'){toast('🔔 '+ttl+': '+c.name);localStorage.setItem(k,'1')}})})}catch(e){console.error('v40',e)}}
+  window.schTick=schTick;setInterval(schTick,30000);setTimeout(schTick,2500);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')schTick()});
+  try{
+    TR.ar.vTxt='الإصدار 40 — جدول المدرسة وتنبيه قبل كل حصة';TR.en.vTxt='Version 40 — school timetable with class reminders';
+    WN.ar.push({e:'🏫',t:'جدول المدرسة وتنبيه قبل الحصة',s:'جديد في الإصدار 40',b:'تاب «المدرسة» فيه دلوقتي جدولك الأسبوعي في المدرسة: ضيف حصصك على كل يوم (الفصل والمادة والوقت). كل مدرس له جدوله، وهو عالم منفصل تماماً عن الطلاب والمجموعات والفلوس. اختار التنبيه قبل الحصة بـ 5 أو 10 أو 15 دقيقة. حسابات المدرسين لسه تحت الجدول.'});
+    WN.en.push({e:'🏫',t:'School timetable and class reminders',s:'New in version 40',b:'The School tab now holds your weekly school timetable: add your classes on each day (class, subject, time). Each teacher has their own, completely separate from students, groups and money. Pick a reminder 5, 10 or 15 minutes before each class. Teacher accounts are still below the timetable.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v40'};
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){}
+})();
+</script>
 </body></html>
