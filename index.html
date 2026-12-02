@@ -914,7 +914,7 @@ function testNotif(){const t=T();
 async function doInstall(){try{await bip.prompt();await bip.userChoice}catch(e){}bip=null;render()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;render()});
 const SW_SRC=[
-'const C="hesaty-v40";',
+'const C="hesaty-v41";',
 'const isPage=r=>r.mode==="navigate"||new URL(r.url).pathname.endsWith("/index.html");',
 'self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"]).catch(()=>{})).then(()=>self.skipWaiting()))});',
 'self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});',
@@ -3540,6 +3540,7 @@ html.pm,html.pm body{background:#f4f6fb!important}
         o.py=S.payments.filter(function(x){return x.sid===s.id}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,40).map(function(x){return [ymd(x.date),+x.amount||0]})}
       return o}
     function baseUrl(){return location.href.split('#')[0].split('?')[0]}
+    window.parentPayloadOf=function(st){return payload(st)};
     window.parentLinkOf=function(id){var s=stu(id);return baseUrl()+'#p='+b64e(JSON.stringify(payload(s)))};
     window.parentLink=function(id){var s=stu(id);if(!s)return;
       var ar=S.lang!=='en',http=/^https?:$/.test(location.protocol),url=http?parentLinkOf(id):'',b=bcGet();
@@ -3740,6 +3741,248 @@ html.pm,html.pm body{background:#f4f6fb!important}
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v40'};
   try{v28Foot()}catch(e){}
   try{render()}catch(e){}
+})();
+</script>
+<style id="v41s">
+/* v41: main menu (6 pages) */
+.hseg{grid-template-columns:repeat(3,1fr)!important}
+.hseg button{min-height:52px!important}
+.pgh{display:none!important}
+/* fingerprint */
+#fpx{position:fixed;inset:0;z-index:9999;background:rgba(13,24,48,.78);display:none;align-items:center;justify-content:center;padding:20px}
+#fpx.on{display:flex}
+#fpx .fpb{background:var(--card,#fff);color:var(--h,#14284b);border-radius:20px;max-width:340px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#fpx .fpi{font-size:54px;line-height:1}
+#fpx h2{margin:8px 0 6px;font-size:20px}
+#fpx p{margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--mut,#6b7690)}
+#fpx button{width:100%;margin-top:8px}
+#fpgo{width:100%;margin:10px 0 2px;min-height:48px;border-radius:14px;border:0;background:#f97316;color:#fff;font-weight:900;font-size:15px;font-family:inherit;display:none}
+#fpgo.on{display:block}
+.fpcard{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#e8ecf5)}
+.fpcard .fpt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+/* in-app parent view */
+#pvx{position:fixed;inset:0;z-index:9998;background:#f4f6fb;display:none;flex-direction:column}
+#pvx.on{display:flex}
+#pvx .pvh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#14284b;color:#fff;font-weight:800;font-size:14px}
+#pvx .pvh button{width:auto;min-height:38px;padding:0 16px;border-radius:10px;background:#f97316;border:0;color:#fff;font-weight:900;font-family:inherit}
+#pvx iframe{flex:1;width:100%;border:0;background:#f4f6fb}
+</style>
+<script id="v41j">
+(function(){
+  if(window.__PARENT)return;
+  var PAGES=['today','stu','grp','stats','school','set'],PG='today',inR=false;
+  var MAP={'sec-today':'today','sec-tg':'today','sec-mk':'today','sec-late':'today','sec-wk':'today','sec-qr':'today',
+    'bccard':'set','sec-psrv':'set','sec-notif':'set','sec-lock':'set','sec-set':'set','sec-data':'set','sec-app':'set'};
+  try{var h0=String(location.hash||'').replace('#','');if(h0==='stu'||h0==='grp'||h0==='stats')PG=h0}catch(e){}
+  function pageOf(id){
+    if(MAP[id])return MAP[id];
+    var el=document.getElementById(id);if(!el)return 'today';
+    var hp=el.closest('.hp');if(hp&&hp.dataset.p)return hp.dataset.p;
+    var m=document.getElementById('main'),c=el;while(c&&c.parentNode!==m)c=c.parentNode;
+    return (c&&MAP[c.id])||'today'}
+  function apply(){
+    var m=document.getElementById('main');if(!m)return;
+    var kids=m.children;
+    for(var i=0;i<kids.length;i++){var c=kids[i];
+      if(c.id==='sec-seg'){
+        c.classList.remove('pgh');
+        var ps=c.querySelectorAll('.hp');
+        for(var j=0;j<ps.length;j++){var on=ps[j].dataset.p===PG;ps[j].hidden=!on;ps[j].classList.toggle('pgh',!on)}
+        var ch=c.querySelector('.tchip');if(ch)ch.hidden=(PG==='school'||PG==='set');
+      }else c.classList.toggle('pgh',(MAP[c.id]||'today')!==PG);
+    }
+    var bar=document.querySelector('#sec-seg .hseg');
+    if(bar){
+      var want=[['today','cal',X('اليوم','Today')],['stu','users',X('الطالب','Student')],['grp','book',X('المجموعات','Groups')],['stats','chart',X('الإحصائيات','Stats')],['school','school',X('المدرسة','School')],['set','gear',X('الإعدادات','Settings')]];
+      var have=[].map.call(bar.children,function(b){return b.dataset.p}).join();
+      if(have!==want.map(function(w){return w[0]}).join()){
+        bar.innerHTML=want.map(function(w){return '<button type="button" data-p="'+w[0]+'" onclick="segShow(\''+w[0]+'\')">'+ic(w[1],20)+' '+w[2]+'</button>'}).join('')}
+      [].forEach.call(bar.children,function(b){var on=b.dataset.p===PG;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false')});
+    }
+    mark()}
+  function mark(){
+    var tb=document.getElementById('tabbar');if(!tb)return;
+    [].forEach.call(tb.querySelectorAll('button'),function(b){
+      var m=/go\('([^']+)'\)/.exec(b.getAttribute('onclick')||'');if(!m)return;
+      var k=m[1]==='sec-today'?'today':m[1]==='sec-set'?'set':m[1].replace('seg:','');
+      b.classList.toggle('on',k===PG)})}
+  function showPage(p){
+    if(PAGES.indexOf(p)<0)p='today';
+    PG=p;if(p==='stu'||p==='grp'||p==='stats'||p==='school')hpTab=p;
+    apply();window.scrollTo(0,0);setTimeout(mark,30);setTimeout(mark,200)}
+  window.v41Page=function(){return PG};window.v41Map=apply;
+  segShow=function(k){if(inR)return;showPage(k)};
+  var _go=go;
+  go=function(id){
+    id=String(id||'');
+    var k=id.indexOf('seg:')===0?id.slice(4):(id==='sec-today'?'today':id==='sec-set'?'set':'');
+    if(k){showPage(k);return}
+    var p=pageOf(id);if(p!==PG){PG=p;if(p==='stu'||p==='grp'||p==='stats'||p==='school')hpTab=p;apply()}
+    var el=document.getElementById(id);
+    if(el){var ap=document.querySelector('.appbar');var top=el.getBoundingClientRect().top+window.pageYOffset-((ap?ap.offsetHeight:0)+8);window.scrollTo({top:Math.max(0,top),behavior:'smooth'})}
+    setTimeout(mark,30);setTimeout(mark,500)};
+  var _r=render;
+  render=function(){inR=true;try{_r()}finally{inR=false}try{apply()}catch(e){console.error('v41',e)}};
+  window.addEventListener('scroll',mark,{passive:true});
+  render();
+
+  /* ================= fingerprint ================= */
+  var FK='hesaty_fp',FA='hesaty_fpasked',FPA=false,busy=false;
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+  function fpOn(){return !!ls(FK)}
+  function b2u(b){var s='',a=new Uint8Array(b);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function u2b(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+  function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+  var CAN=!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext&&/^https?:$/.test(location.protocol));
+  window.fpEnrol=function(){
+    if(!CAN||busy)return;busy=true;
+    navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Teacher Wallet'},
+      user:{id:rnd(16),name:'teacher',displayName:S.teacher||'Teacher'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}})
+    .then(function(c){busy=false;ls(FK,b2u(c.rawId));ls(FA,'1');fpOffer(false);lockHide();render();toast(X('البصمة اتفعّلت ✓ المرة الجاية هيفتح ببصمتك','Fingerprint is on ✓ next time it opens with your fingerprint'))})
+    .catch(function(){busy=false;toast(X('التفعيل اتلغى. تقدر تفعّلها من الإعدادات.','Cancelled. You can turn it on from Settings.'))})};
+  window.fpUnlock=function(){
+    if(!CAN||!fpOn()||busy)return;busy=true;
+    navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:u2b(ls(FK)),transports:['internal']}],userVerification:'required',timeout:60000}})
+    .then(function(){busy=false;pinBuf='';lockHide();toast(X('أهلاً يا مستر 🌷','Welcome back 🌷'));try{maybeWN()}catch(e){}})
+    .catch(function(){busy=false})};
+  window.fpOff=function(){ls(FK,null);render();toast(X('البصمة اتلغت','Fingerprint turned off'))};
+  window.fpLater=function(){fpOffer(false)};
+  function fpOffer(on){var e=document.getElementById('fpx');if(e)e.classList.toggle('on',!!on)}
+  (function build(){
+    var d=document.createElement('div');d.id='fpx';document.body.appendChild(d);
+    var b=document.createElement('button');b.id='fpgo';b.type='button';b.onclick=function(){fpUnlock()};
+    var box=document.querySelector('#lock .lkbox'),pad=document.querySelector('#lock .lkpad');if(box&&pad)box.insertBefore(b,pad)})();
+  function fpPaint(){
+    var d=document.getElementById('fpx');
+    if(d)d.innerHTML='<div class="fpb"><div class="fpi">👆</div><h2>'+X('فعّل البصمة','Turn on fingerprint')+'</h2><p>'+X('افتح محفظة المعلم ببصمتك من غير ما تكتب رقم سري كل مرة. لو الموبايل مفيهوش بصمة، الرقم السري هو اللي بيفضل شغال.','Open Teacher Wallet with your fingerprint, no code each time. On a phone without a fingerprint, the code keeps working.')+'</p><button class="ok" onclick="fpEnrol()">'+X('فعّل البصمة','Turn on fingerprint')+'</button><button onclick="fpLater()">'+X('مش دلوقتي','Not now')+'</button></div>';
+    var g=document.getElementById('fpgo');if(g){g.textContent='👆 '+X('افتح بالبصمة','Unlock with fingerprint');g.classList.toggle('on',fpOn())}}
+  var _ls=lockShow;
+  lockShow=function(){_ls();try{fpPaint();if(fpOn())setTimeout(fpUnlock,250)}catch(e){}};
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden)return;
+    if(fpOn()&&!pinOn()&&lockAway&&Date.now()-lockAway>120000)lockShow()});
+  var _lc=lockCard;
+  lockCard=function(){var h=_lc(),add='';
+    if(fpOn())add='<div class="fpcard"><div class="fpt"><span>👆 '+X('البصمة','Fingerprint')+'</span><span class="v17ok" style="margin:0">'+X('مفعّلة','On')+'</span></div><div class="hint" style="margin-top:6px">'+X('التطبيق بيفتح ببصمتك. الرقم السري بيفضل بديل.','The app opens with your fingerprint. The code stays as a fallback.')+'</div><div class="row3" style="margin-top:8px"><button class="fit" onclick="fpOff()">'+X('إلغاء البصمة','Turn off')+'</button></div></div>';
+    else if(FPA)add='<div class="fpcard"><div class="fpt"><span>👆 '+X('البصمة','Fingerprint')+'</span></div><div class="hint" style="margin-top:6px">'+X('افتح التطبيق ببصمتك من غير رقم سري.','Open the app with your fingerprint, no code.')+'</div><div class="row3" style="margin-top:8px"><button class="ok fit" onclick="fpEnrol()">'+X('فعّل البصمة','Turn on fingerprint')+'</button></div></div>';
+    var i=h.lastIndexOf('</div>');return i<0?h:h.slice(0,i)+add+h.slice(i)};
+  window.addEventListener('beforeprint',function(){});
+  if(CAN&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(a){
+      FPA=!!a;if(!a)return;render();
+      if(fpOn()){fpPaint();fpUnlock()}
+      else if(!ls(FA)){ls(FA,'1');fpPaint();fpOffer(true)}
+    }).catch(function(){})}
+  else if(fpOn()){}
+  fpPaint();
+
+  /* ================= in-app parent view ================= */
+  window.parentView=function(id){
+    var s=stu(id);if(!s||typeof parentLinkOf!=='function')return;
+    closeM&&closeM();
+    var d=document.getElementById('pvx');if(!d){d=document.createElement('div');d.id='pvx';document.body.appendChild(d)}
+    d.innerHTML='<div class="pvh"><span>👪 '+X('شاشة ولي الأمر','Parent view')+' — '+esc(s.name)+'</span><button type="button" onclick="parentViewClose()">✕ '+X('إغلاق','Close')+'</button></div><iframe id="pvf" title="parent"></iframe>';
+    var f=d.querySelector('iframe');
+    f.addEventListener('load',function(){try{var dd=f.contentDocument,b=dd.createElement('base');b.target='_blank';dd.head.appendChild(b)}catch(e){}});
+    f.src=parentLinkOf(id);
+    d.classList.add('on');document.body.style.overflow='hidden'};
+  window.parentViewClose=function(){var d=document.getElementById('pvx');if(d){d.classList.remove('on');d.innerHTML=''}document.body.style.overflow=''};
+  var _rh=repHtml;repHtml=function(s){var h=_rh(s);
+    var m=h.indexOf('onclick="parentLink(\''+s.id+'\')"');
+    if(m>-1){var e=h.indexOf('</button>',m)+9;
+      h=h.slice(0,e)+'<button onclick="parentView(\''+s.id+'\')">👪 '+X('شاشة ولي الأمر','Parent view')+'</button>'+h.slice(e)}
+    return h};
+  var _pl=window.parentLink;window.parentLink=function(id){_pl(id);
+    try{var b=document.querySelector('#mbody button[onclick^="parentLinkOpen"]');
+      if(b)b.insertAdjacentHTML('beforebegin','<button onclick="parentView(\''+id+'\')">👪 '+X('اعرضها على موبايلك','Show it on this phone')+'</button>')}catch(e){}};
+
+  /* ---------- version ---------- */
+  try{
+    TR.ar.vTxt='الإصدار 41 — البصمة، تابات مستقلة، وشاشة ولي الأمر';TR.en.vTxt='Version 41 — fingerprint, separate tabs, parent view';
+    WN.ar.push(
+     {e:'👆',t:'افتح بالبصمة',s:'جديد في الإصدار 41',b:'أول ما تفتح التطبيق هيعرض عليك «فعّل البصمة» مرة واحدة. لو فعّلتها، التطبيق بيفتح ببصمتك من غير رقم سري. الرقم السري بيفضل بديل، وتقدر تشغّل البصمة أو تقفلها من الإعدادات.'},
+     {e:'🗂️',t:'كل تاب بيفتح جزؤه بس',s:'جديد في الإصدار 41',b:'القايمة اللي فوق: اليوم، الطالب، المجموعات، الإحصائيات، المدرسة، الإعدادات. كل واحد بيفتح قسمه لوحده، زي التابات اللي تحت. المدرسة فيها جدول المدرسة والمدرسين وحساباتهم بس.'},
+     {e:'👪',t:'شاشة ولي الأمر جوه التطبيق',s:'جديد في الإصدار 41',b:'من كارت الطالب دوس «شاشة ولي الأمر» وورّيها لولي الأمر على موبايلك: حضور ومدفوعات ودرجات وأزرار واتساب واتصال بيك. للقراءة بس. واللينك زي ما هو.'});
+    WN.en.push(
+     {e:'👆',t:'Unlock with fingerprint',s:'New in version 41',b:'On opening, the app offers "Turn on fingerprint" once. If you turn it on, the app opens with your fingerprint, no code. The code stays as a fallback, and you can turn the fingerprint on or off in Settings.'},
+     {e:'🗂️',t:'Each tab opens only its own part',s:'New in version 41',b:'The top menu: Today, Student, Groups, Stats, School, Settings. Each opens its own section alone, like the bottom tabs. School has only the school timetable and the teachers and their accounts.'},
+     {e:'👪',t:'Parent view inside the app',s:'New in version 41',b:'On the student card tap "Parent view" and show it to the parent on your phone: attendance, payments, grades and WhatsApp and call buttons to you. Read-only. The link stays as it was.'});
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v41'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="v41live">
+(function(){
+  if(window.__PARENT)return;
+  var PS_DEF='';  /* the parent server folder, e.g. https://example.infinityfreeapp.com/parent  (set once the folder is uploaded) */
+  var last={},timer=null,tick=0;
+  function psrv(){return String(S.psrv||PS_DEF||'').trim().replace(/\/+$/,'')}
+  function hex(n){var a=new Uint8Array(n),s='';crypto.getRandomValues(a);for(var i=0;i<n;i++)s+=('0'+a[i].toString(16)).slice(-2);return s}
+  function pkey(){if(!S.pkey){S.pkey=hex(16);save()}return S.pkey}
+  function api(act,body){
+    var u=psrv()+'/parent.php?action='+act;
+    return fetch(u,body?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),keepalive:true}:{cache:'no-store'})
+      .then(function(r){return r.json().catch(function(){return{ok:false,error:'BAD_JSON'}})}).catch(function(){return{ok:false,error:'NETWORK'}})}
+  function sig(p){var q=JSON.parse(JSON.stringify(p));delete q.at;return JSON.stringify(q)}
+  function pushOne(s,force){
+    if(!psrv()||!s.ptok)return Promise.resolve({ok:false,error:'OFF'});
+    var p=parentPayloadOf(s),g=sig(p);
+    if(!force&&last[s.id]===g)return Promise.resolve({ok:true,same:true});
+    return api('put',{k:pkey(),t:s.ptok,d:p}).then(function(j){if(j&&j.ok)last[s.id]=g;return j})}
+  function pushAll(){if(!psrv())return;S.students.forEach(function(s){if(s.ptok)pushOne(s,false)})}
+  function sched(){clearTimeout(timer);timer=setTimeout(pushAll,2500)}
+  setInterval(function(){var t=localStorage.getItem('hesaty_saved_at');if(t!==tick){tick=t;sched()}},2000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)sched()});
+  setTimeout(pushAll,4000);
+  window.v41Push=pushAll;
+  function url(s){return psrv()+'/p.html?t='+s.ptok}
+  /* ---- link dialog (live) ---- */
+  var _pl=window.parentLink;
+  window.parentLink=function(id){
+    var s=stu(id);if(!s)return;
+    if(!psrv()){_pl(id);return}
+    if(!s.ptok){s.ptok=hex(16);save()}
+    $('mbody').innerHTML='<div class="hd"><h2>🔗 '+X('لينك ولي الأمر','Parent link')+' — '+esc(s.name)+'</h2><button class="fit sm" onclick="closeM()">✕</button></div><div class="hint" id="plv" style="margin-top:0">'+X('جارٍ تجهيز اللينك…','Preparing the link…')+'</div>';
+    $('modal').classList.add('show');document.body.style.overflow='hidden';
+    pushOne(s,true).then(function(j){
+      var b=document.getElementById('plv');if(!b)return;
+      if(!j||!j.ok){
+        b.innerHTML='<b class="neg">⚠ '+X('تعذّر الاتصال بسيرفر ولي الأمر.','Could not reach the parent server.')+'</b><div class="hint">'+X('اتأكد من النت وجرّب تاني. لو المشكلة مستمرة راجع عنوان السيرفر في الإعدادات.','Check your internet and try again. If it persists, check the server address in Settings.')+'</div><div class="row" style="margin-top:10px"><button onclick="parentLink(\''+id+'\')">'+X('جرّب تاني','Try again')+'</button><button onclick="closeM()">'+T().close+'</button></div>';return}
+      var u=url(s);
+      b.outerHTML='<div class="hint" style="margin-top:0">'+X('اللينك ده <b>مباشر</b>: أي حضور أو دفعة أو درجة بتضيفها للطالب بتظهر لولي الأمر لوحدها من غير ما تبعت لينك جديد. هو للقراءة بس، وفيه زرار واتساب واتصال بيك. مفيهوش ملاحظاتك الخاصة.','This link is <b>live</b>: any attendance, payment or grade you add for the student shows up for the parent by itself, no new link needed. Read-only, with WhatsApp and call buttons to you. It has none of your private notes.')+'</div>'+
+       '<textarea id="pl_u" readonly rows="3" dir="ltr" style="width:100%;margin-top:8px;font-size:12px" onclick="this.select()">'+esc(u)+'</textarea>'+
+       '<div class="row" style="margin-top:10px"><button class="ok" onclick="parentLiveSend(\''+id+'\')">'+X('إرسال بواتساب','Send on WhatsApp')+'</button><button onclick="parentLinkCopy()">'+X('نسخ اللينك','Copy link')+'</button></div>'+
+       '<div class="row" style="margin-top:8px"><button onclick="parentView(\''+id+'\')">👪 '+X('اعرضها على موبايلك','Show it on this phone')+'</button><button onclick="window.open(\''+u+'\',\'_blank\')">👁 '+X('افتح اللينك','Open the link')+'</button></div>'+
+       '<div class="row" style="margin-top:8px"><button class="bad" onclick="parentLiveRevoke(\''+id+'\')">'+X('إلغاء اللينك','Revoke the link')+'</button><button onclick="closeM()">'+T().close+'</button></div>'})};
+  window.parentLiveSend=function(id){var s=stu(id),u=$('pl_u').value,b=bcGet(),tn=(b.name||S.teacher||'');
+    if(!waNum(s.phone))return alert(X('مفيش رقم مسجل للطالب. أضفه من «تعديل» أو انسخ اللينك وابعته.','No number saved for the student. Add it from Edit, or copy the link and send it yourself.'));
+    var m=S.lang==='en'?'Hello 🌸\nFollow-up link for '+s.name+': attendance, payments and grades. It updates by itself.\n'+u+(tn?'\n'+tn:''):
+      'السلام عليكم ورحمة الله 🌸\nده لينك متابعة '+s.name+': الحضور والمدفوعات والدرجات، وبيتحدّث لوحده.\n'+u+(tn?'\n'+tn:'');
+    waOpen(s.phone,m);toast(X('فتح واتساب بالرسالة ✓','WhatsApp opened ✓'))};
+  window.parentLiveRevoke=function(id){var s=stu(id);if(!s||!s.ptok)return;
+    if(!confirm(X('تلغي لينك ولي الأمر؟ اللينك الحالي هيقف يشتغل. تقدر تعمل لينك جديد بعدين.','Revoke the parent link? The current link stops working. You can create a new one later.')))return;
+    api('del',{k:pkey(),t:s.ptok}).then(function(j){
+      if(j&&(j.ok||j.error==='NOT_FOUND')){delete s.ptok;delete last[s.id];save();closeM();toast(X('اللينك اتلغى ✓','Link revoked ✓'))}
+      else alert(X('تعذّر الإلغاء، جرّب تاني.','Could not revoke, try again.'))})};
+  /* ---- settings card: server address ---- */
+  var MAPADD=function(){var m=document.getElementById('main');if(!m)return;
+    var c=document.getElementById('sec-psrv');if(!c){c=document.createElement('div');c.id='sec-psrv';c.className='card noprint';m.appendChild(c)}
+    var on=!!psrv();
+    c.innerHTML='<div class="hd"><h2>🔗 '+X('سيرفر لينك ولي الأمر','Parent link server')+'</h2></div><div class="hint" style="margin-top:0">'+X('عنوان الفولدر اللي رفعت عليه ملفات ولي الأمر. من غيره اللينك بيبقى صورة ثابتة من البيانات.','The address of the folder where the parent files are uploaded. Without it the link is a fixed snapshot.')+'</div>'+
+     '<input id="ps_u" dir="ltr" placeholder="https://yourname.example.com/parent" value="'+esc(S.psrv||'')+'" style="margin-top:8px">'+
+     (!S.psrv&&PS_DEF?'<div class="hint">'+X('العنوان الافتراضي: ','Default address: ')+'<span dir="ltr">'+esc(PS_DEF)+'</span></div>':'')+
+     '<div class="row" style="margin-top:8px"><button class="ok fit" onclick="psSave()">'+X('حفظ','Save')+'</button><button class="fit" onclick="psTest()">'+X('اختبار الاتصال','Test connection')+'</button></div><div class="hint" id="ps_m"></div>'};
+  window.psSave=function(){S.psrv=($('ps_u').value||'').trim().replace(/\/+$/,'');save();render();toast(X('اتحفظ ✓','Saved ✓'));setTimeout(pushAll,500)};
+  window.psTest=function(){var v=($('ps_u').value||'').trim().replace(/\/+$/,'')||psrv(),m=$('ps_m');if(!v){m.textContent=X('اكتب العنوان الأول','Enter the address first');return}
+    m.textContent='…';
+    fetch(v+'/parent.php?action=get&t='+'0'.repeat(32),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      m.textContent=(j&&j.error==='NOT_FOUND')?X('متصل ✓ السيرفر شغال','Connected ✓ the server works'):X('ردّ غير متوقع من السيرفر','Unexpected reply from the server')})
+    .catch(function(){m.textContent=X('مش قادر أوصل للسيرفر','Cannot reach the server')})};
+  var _r2=render;render=function(){_r2();try{MAPADD();window.v41Map&&window.v41Map()}catch(e){console.error('v41live',e)}};
+  render();
 })();
 </script>
 </body></html>

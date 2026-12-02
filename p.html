@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="pm"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>متابعة الطالب</title>
+<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+html.pm body>*:not(#pv){display:none!important}
+html.pm,html.pm body{background:#f4f6fb!important}
+#pv{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#f4f6fb;color:#14284b;font-family:inherit;-webkit-overflow-scrolling:touch}
+#pv .w{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+#pv .hd{background:#14284b;color:#fff;border-radius:18px;padding:16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#pv .hd b{font-size:17px;display:block}#pv .hd small{opacity:.8;font-size:12.5px}
+#pv .lg{background:#f97316;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+#pv .c{background:#fff;border-radius:16px;padding:14px;margin-top:12px;box-shadow:0 1px 4px rgba(20,40,75,.08)}
+#pv h2{font-size:16px;margin:0 0 10px;color:#14284b}
+#pv .nm{font-size:20px;font-weight:900;margin:0}
+#pv .snap{font-size:12.5px;color:#6b7690;margin-top:4px;line-height:1.6}
+#pv .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pv .st{background:#f4f6fb;border-radius:12px;padding:10px 4px;text-align:center;font-size:12.5px;color:#6b7690}
+#pv .st b{display:block;font-size:20px;color:#14284b}
+#pv .pos{color:#1f8a4c!important}#pv .neg{color:#d93025!important}
+#pv .big{border-radius:14px;padding:12px;text-align:center;font-weight:900;font-size:17px;margin-top:10px}
+#pv .big.ok{background:#e6f6ec;color:#1f8a4c}#pv .big.bad{background:#fdeceb;color:#d93025}#pv .big.nt{background:#eef2fb;color:#14284b}
+#pv .row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e8ecf5;font-size:14px}
+#pv .row:last-child{border-bottom:0}
+#pv .chip{font-weight:800;font-size:12.5px;padding:3px 10px;border-radius:99px}
+#pv .chip.p{background:#e6f6ec;color:#1f8a4c}#pv .chip.a{background:#fdeceb;color:#d93025}#pv .chip.c{background:#eef2fb;color:#6b7690}
+#pv .bar{height:8px;background:#e8ecf5;border-radius:6px;margin-top:6px;overflow:hidden}#pv .bar i{display:block;height:100%;background:#f97316}
+#pv .ct{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#pv .ct a{display:block;text-align:center;text-decoration:none;font-weight:800;padding:12px;border-radius:12px;background:#14284b;color:#fff;font-size:14.5px}
+#pv .ct a.w2{background:#25a244}
+#pv .ro{text-align:center;font-size:12px;color:#6b7690;margin-top:14px}
+#pl_msg{display:none}
+@media(prefers-color-scheme:dark){html.pm,html.pm body,#pv{background:#0f1a30!important;color:#e8ecf5}#pv h2,#pv .st b{color:#fff}#pv .c{background:#17264a}#pv .st{background:#0f1a30}#pv .row{border-color:#243556}}
+</style></head><body>
+<div id="pv"></div>
+<script>
+(function(){
+  var API='parent.php',D=null,lang='ar',el=document.getElementById('pv'),tk=(location.search.match(/[?&]t=([a-f0-9]{32})/)||[])[1]||'',first=true;
+  function unymd(s){return '20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6)}
+  function X2(a,e){return lang==='en'?e:a}
+  function e2(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function n2(n){return (Math.round((+n||0)*100)/100).toLocaleString('en-US')}
+  function dd(iso){try{return new Date(iso+'T12:00:00').toLocaleDateString(lang==='en'?'en-GB':'ar-EG',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){return iso}}
+  function ph(p){var n=String(p||'').replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).replace(/\D/g,'');if(!n)return '';if(n.indexOf('00')===0)n=n.slice(2);else if(n[0]==='0')n='20'+n.slice(1);return n}
+  function draw(){
+    document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
+    if(!D||!D.n){el.innerHTML='<div class="w"><div class="c"><h2>'+X2('اللينك ده مش شغال','This link does not work')+'</h2><div class="snap">'+X2('اللينك ناقص أو اتقطع في النص. اطلب من المعلم يبعتلك لينك جديد.','The link is incomplete or was cut off. Ask the teacher to send a new one.')+'</div></div></div>';return}
+    var cur=e2(D.cur||''),tot=D.p+D.a,rate=tot?Math.round(D.p/tot*100):null,bal=(D.pd||0)-(D.d||0);
+    var h='<div class="w"><div class="hd"><div><b>'+e2(D.tn||X2('المعلم','Teacher'))+'</b><small>'+e2(D.ts||'')+'</small></div><button class="lg" onclick="window.__pvLang()">'+(lang==='en'?'عربي':'EN')+'</button></div>'+
+     '<div class="c"><p class="nm">'+e2(D.n)+'</p><div class="snap">'+X2('ملخص متابعة الطالب. بيتحدّث تلقائي. آخر تحديث: ','Student follow-up summary. Updates automatically. Last update: ')+dd(D.at)+'</div></div>'+
+     '<div class="c"><h2>'+X2('الحضور','Attendance')+'</h2><div class="g3"><div class="st"><b class="pos">'+D.p+'</b>'+X2('حضر','Present')+'</div><div class="st"><b class="neg">'+D.a+'</b>'+X2('غاب','Absent')+'</div><div class="st"><b>'+D.c+'</b>'+X2('ملغاة','Cancelled')+'</div></div>'+
+     (rate==null?'':'<div class="snap">'+X2('نسبة الحضور','Attendance rate')+': <b>'+rate+'%</b></div><div class="bar"><i style="width:'+rate+'%"></i></div>')+
+     (D.s&&D.s.length?'<div style="margin-top:10px">'+D.s.slice().reverse().slice(0,30).map(function(x){var k=x.slice(6);return '<div class="row"><span>'+dd(unymd(x.slice(0,6)))+'</span><span class="chip '+k+'">'+(k==='p'?X2('حضر','Present'):k==='a'?X2('غاب','Absent'):X2('ملغاة','Cancelled'))+'</span></div>'}).join('')+(D.s.length>30?'<div class="snap">'+X2('آخر 30 حصة','Last 30 sessions')+'</div>':'')+'</div>':'')+'</div>';
+    h+='<div class="c"><h2>'+X2('المدفوعات','Payments')+'</h2>';
+    if(D.gb&&D.d===undefined){h+='<div class="big nt">'+X2('الحساب على المجموعة، مفيش مستحقات على الطالب','Billing is on the group, nothing is due from the student')+'</div>'}
+    else{
+      h+='<div class="g3"><div class="st"><b>'+n2(D.d)+'</b>'+X2('المستحق','Due')+'</div><div class="st"><b class="pos">'+n2(D.pd)+'</b>'+X2('المدفوع','Paid')+'</div><div class="st"><b class="'+(bal<0?'neg':'pos')+'">'+n2(Math.abs(bal))+'</b>'+(bal<0?X2('متأخر','Late'):bal>0?X2('مقدّم','Prepaid'):X2('الرصيد','Balance'))+'</div></div>'+
+       '<div class="big '+(bal<0?'bad':'ok')+'">'+(bal<0?X2('المتبقي عليكم ','Remaining: ')+n2(-bal)+' '+cur:bal>0?X2('الحساب مسدد، ومدفوع مقدماً ','Settled, prepaid ')+n2(bal)+' '+cur:X2('الحساب مسدد بالكامل ✓','Fully settled ✓'))+'</div>'+
+       (D.pr?'<div class="snap">'+(D.fe==='m'?X2('الاشتراك الشهري','Monthly fee'):X2('سعر الحصة','Price per session'))+': '+n2(D.pr)+' '+cur+'</div>':'');
+      if(D.gb)h+='<div class="snap">'+X2('الحساب بتاع المجموعة بيتحسب على صاحب المجموعة.','The group account is billed to the group owner.')+'</div>';
+      if(D.py&&D.py.length)h+='<div style="margin-top:8px">'+D.py.map(function(p){return '<div class="row"><span>'+dd(unymd(p[0]))+'</span><b>'+n2(p[1])+' '+cur+'</b></div>'}).join('')+'</div>';
+    }
+    h+='</div>';
+    if(D.ex&&D.ex.length)h+='<div class="c"><h2>'+X2('الدرجات','Grades')+'</h2>'+D.ex.slice().reverse().map(function(x){var pc=x[3]?Math.round(x[2]/x[3]*100):0;return '<div style="margin-bottom:10px"><div class="row" style="border:0;padding:0"><b>'+e2(x[0])+'</b><span>'+n2(x[2])+' / '+n2(x[3])+'</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><div class="snap">'+dd(x[1])+' · '+pc+'%</div></div>'}).join('')+'</div>';
+    var w=D.wa||ph(D.tp);
+    h+='<div class="c"><h2>'+X2('تواصل مع المعلم','Contact the teacher')+'</h2><div class="snap" style="margin:0 0 6px"><b>'+e2(D.tn||'')+'</b>'+(D.tp?' · <span dir="ltr">'+e2(D.tp)+'</span>':'')+'</div>'+
+      (w?'<div class="ct"><a href="tel:+'+w+'">📞 '+X2('اتصال','Call')+'</a><a class="w2" href="https://wa.me/'+w+'">💬 '+X2('واتساب','WhatsApp')+'</a></div>':'<div class="snap">'+X2('رقم المعلم مش مسجل.','The teacher number is not set.')+'</div>')+'</div>';
+    h+='<div class="ro">'+X2('صفحة للقراءة فقط · محفظة المعلم','Read-only page · Teacher Wallet')+'</div></div>';
+    el.innerHTML=h;document.title=(lang==='en'?'Follow-up: ':'متابعة: ')+D.n}
+
+  function load(){
+    if(!tk){D=null;draw();return}
+    fetch(API+'?action=get&t='+tk,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      if(j&&j.ok&&j.d){var nd=j.d;if(j.u){try{nd.at=new Date(j.u*1000).toISOString().slice(0,10)}catch(e){}}
+        var ch=JSON.stringify(nd)!==JSON.stringify(D);D=nd;if(first)lang=D.l==='en'?'en':'ar';first=false;if(ch)draw()}
+      else if(first){D=null;first=false;draw()}
+    }).catch(function(){if(first){D=null;first=false;draw()}})}
+  window.__pvLang=function(){lang=lang==='en'?'ar':'en';draw()};
+  load();setInterval(function(){if(!document.hidden)load()},60000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script></body></html>
