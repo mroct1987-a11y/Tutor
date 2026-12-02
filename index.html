@@ -2852,4 +2852,36 @@ button.ok svg,button.g svg{color:#fff!important}
   try{v28Foot()}catch(e){}
 })();
 </script>
+<style id="v33">/* v33: reliable copy buttons */</style>
+<script>
+/* ===== v33: copy that always works (clipboard -> execCommand -> manual) ===== */
+function v33Manual(v,msg){try{window.prompt(msg||'انسخ الكود من هنا',v)}catch(e){}}
+function v33Copy(v,okMsg,failMsg){
+  var ok=function(){if(okMsg)try{toast(okMsg)}catch(e){}};
+  var legacy=function(){
+    var done=false,ta=null;
+    try{ta=document.createElement('textarea');ta.value=v;ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0';
+      document.body.appendChild(ta);ta.focus();ta.select();
+      try{ta.setSelectionRange(0,v.length)}catch(e){}
+      done=document.execCommand('copy');
+    }catch(e){done=false}
+    try{if(ta&&ta.parentNode)ta.parentNode.removeChild(ta)}catch(e){}
+    if(done){ok();return true}
+    return false;
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(v).then(ok,function(){if(!legacy())v33Manual(v,failMsg)});
+  }else if(!legacy())v33Manual(v,failMsg);
+}
+window.actCopy=function(){var c=devShow();v33Copy(c,S.lang!=='en'?'اتنسخ ✓':'Copied ✓')};
+window.bcCopyLink=function(){var n=waNum(bcGet().phone);
+  if(!n){toast(X('اكتب رقمك الأول فوق','Enter your number above first'));return}
+  v33Copy('https://wa.me/'+n,X('اتنسخ اللينك ✓','Link copied ✓'))};
+(function(){
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v33'};
+  try{v28Foot()}catch(e){}
+  try{TR.ar.vTxt='الإصدار 33 — أزرار النسخ شغالة على كل الأجهزة';TR.en.vTxt='Version 33 — copy buttons that work everywhere'}catch(e){}
+})();
+</script>
 </body></html>
