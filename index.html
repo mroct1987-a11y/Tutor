@@ -2053,6 +2053,7 @@ if(!pinOn())maybeWN();
 
 /* ---------- 6) copy protection: device-bound activation ---------- */
 const ACT_API='https://orange-voice-a5a4.mr-oct-1987.workers.dev/activate';/*ضع رابط الـ Worker هنا*/ const ACT_WA='201229080711',ACT_KEY='hesaty_act',ACT_DEV='hesaty_dev';
+const ACT_ST=ACT_API.replace(/\/activate$/,'/status');
 function sha256(m){const K=[];for(let i=2,n=0;n<64;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){K[n++]=(Math.pow(i,1/3)%1*4294967296)|0}}
 let H=[];for(let i=2,n=0;n<8;i++){let p=1;for(let j=2;j*j<=i;j++)if(i%j==0){p=0;break}if(p){H[n++]=(Math.pow(i,.5)%1*4294967296)|0}}
 const l=m.length;const w=new Array(((l+9+63)>>6)<<4).fill(0);for(let i=0;i<l;i++)w[i>>2]|=m[i]<<(24-(i&3)*8);w[l>>2]|=128<<(24-(l&3)*8);w[w.length-1]=l*8;
@@ -2078,10 +2079,13 @@ function actParse(v){v=(v||'').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069
   if(!g)return null;const m=(g[2]+g[3]).toUpperCase(),rest=(g[4]||'').slice(1);
   let raw=rest,wm='',td=0;const sg=rest.split('.'),tm=/^T(\d+)$/i.exec(sg[0]),pm=/^[MYL]\d{0,3}$/i.exec(sg[0]);
   if(tm){td=Math.max(1,Math.min(365,parseInt(tm[1],10)||0));const pl=sg.slice(1).join('.');raw='T'+tm[1]+'.'+pl;wm=pl?b64d(pl):''}
-  else if(pm){const pl=sg.slice(1).join('.');raw=sg[0].toUpperCase()+(pl?'.'+pl:'');wm=pl?b64d(pl):''}
+  else if(pm){const pl=sg.slice(1).join('.');raw=sg[0].toUpperCase()+(sg.length>1?'.'+pl:'');wm=pl?b64d(pl):''}
   else if(rest)wm=b64d(rest);
   return{m:m.slice(0,5)+'-'+m.slice(5),wm:wm,raw:raw,tdays:td}}
-function actGet(){try{const o=JSON.parse(localStorage.getItem(ACT_KEY));if(!o)return null;const a=actParse(o.c);if(!a)return null;a.plan=o.plan||'';a.exp=o.exp||'';return a}catch(e){return null}}
+function actGet(){try{const o=JSON.parse(localStorage.getItem(ACT_KEY));if(!o)return null;
+  const a=o.c?actParse(o.c):null;
+  if(!a){if(!o.st)return null;return{m:'',wm:'',raw:'',tdays:0,plan:o.plan||'',exp:o.exp||'',st:1}}
+  a.plan=o.plan||'';a.exp=o.exp||'';if(o.st)a.st=1;return a}catch(e){return null}}
 function actWm(){const a=actGet();if(!a||!a.wm)return null;try{const j=JSON.parse(a.wm);
   if(Array.isArray(j))return{n:String(j[0]||''),p:String(j[1]||'')};
   return{n:String(j.n||''),p:String(j.p||'')}}catch(e){return null}}
@@ -2111,22 +2115,74 @@ function v27Ban(st){const ar=S.lang!=='en',ms=v27Left(st);
   if(!st.start)return '⏳ '+trTxt(st.left);
   return '⏳ '+(ar?'نسخة تجريبية — باقي ':'Trial — ')+'<b>'+v27Cd(ms)+'</b>'}
 function trUnbar(){const b=$('trbar');if(b)b.remove();const ab=document.querySelector('.appbar');if(ab)ab.classList.remove('tri')}
+/* ---------- v1.1.5: the server unlocks the device, the teacher types nothing ---------- */
+const ACT_POLL_MS=5000;
+let actTimer=null,actBusy=0;
+function actSaved(){try{return JSON.parse(localStorage.getItem(ACT_KEY)||'null')}catch(e){return null}}
+function actSave(o){try{localStorage.setItem(ACT_KEY,JSON.stringify(o));return true}catch(e){return false}}
+function actLocked(){const a=actGet();if(!a)return true;
+  if(a.exp&&a.exp<dayStr(new Date()))return true;
+  if(a.tdays){try{const t=trTick(a);if(t.left<=0)return true}catch(e){}}
+  return false}
+function actStatus(){if(!ACT_ST)return Promise.resolve(null);
+  return fetch(ACT_ST,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode()})})
+    .then(r=>r.json()).catch(()=>null)}
+function actSetServer(plan,exp){const o=actSaved()||{};
+  const keep=(o.c&&actParse(o.c))?o.c:'';
+  return actSave({c:keep,plan:plan||o.plan||'',exp:exp||'',st:1})}
+function actWaitTxt(t,bad){const e=$('act_wait');if(!e)return;e.className='actwait'+(bad?' bad':'');e.textContent=t}
+function actUnlockNow(){actPollStop();
+  const el=$('act');if(el)el.classList.remove('on');
+  document.body.style.overflow='';
+  try{render()}catch(e){}
+  try{wmFoot()}catch(e){}
+  const ar=S.lang!=='en';
+  try{toast(ar?'تم التفعيل ✓':'Activated ✓')}catch(e){}
+  try{maybeWN()}catch(e){}}
+function actPoll(){if(actTimer||!ACT_ST)return;
+  const tick=()=>{
+    if(!actLocked()){actPollStop();return}
+    if(document.hidden||actBusy)return;
+    actBusy=1;
+    actStatus().then(r=>{actBusy=0;
+      const ar=S.lang!=='en';
+      if(r&&r.active){actSetServer(r.plan,r.expires);actUnlockNow();return}
+      if(r&&r.reason==='revoked')actWaitTxt(ar?'⏸ التفعيل ده متوقف — كلّم المطوّر':'⏸ This activation was stopped — contact the developer',true);
+      else if(r===null)actWaitTxt(ar?'⚠ مفيش اتصال — التطبيق هيجرّب لوحده':'⚠ No connection — the app keeps trying by itself',true);
+      else actWaitTxt(ar?'⏳ في انتظار التفعيل من المطوّر — التطبيق هيفتح لوحده':'⏳ Waiting for the developer to activate this device — the app opens by itself');
+    }).catch(()=>{actBusy=0})};
+  tick();actTimer=setInterval(tick,ACT_POLL_MS)}
+function actPollStop(){if(actTimer){clearInterval(actTimer);actTimer=null}}
+function actWa(){const ar=S.lang!=='en';
+  const t=(ar?'السلام عليكم، ده كود جهازي لتفعيل محفظة المعلم: ':'Hello, this is my device code to activate Teacher Wallet: ')+devShow();
+  window.open('https://wa.me/'+ACT_WA+'?text='+encodeURIComponent(t),'_blank')}
 function actTry(){const ar=S.lang!=='en',v=$('act_in').value,a=actParse(v),msg=$('act_msg');
   if(!a){msg.textContent=ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone';return}
   msg.textContent=ar?'جاري التحقق من الكود…':'Checking the code…';
-  const sent=a.m+(a.raw?'.'+a.raw:'');
-  fetch(ACT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode(),code:sent})}).then(r=>r.json()).then(r=>{
+  let used=a.raw;
+  const post=c=>fetch(ACT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode(),code:c})}).then(r=>r.json());
+  post(a.m+(used?'.'+used:'')).then(r=>{
+    /* a plan segment is signed with its trailing dot ("M1.") but shown without it
+       ("M1"). If the first form is refused, try the other one once. */
+    if(r&&!r.valid&&r.reason==='bad_code'&&used&&!a.wm){
+      const altRaw=/\.$/.test(used)?used.replace(/\.$/,''):used+'.';
+      return post(a.m+'.'+altRaw).then(r2=>{if(r2&&r2.valid){used=altRaw;return r2}return r});
+    }
+    return r;
+  }).then(r=>{
     if(!r||!r.valid){msg.textContent=r&&r.reason==='revoked'?(ar?'التفعيل ده اتوقف — ابعت كود جهازك للمطوّر':'This activation was revoked - send your device code to the developer'):(ar?'كود التفعيل غلط أو مش بتاع الموبايل ده':'Wrong activation code, or it is not for this phone');return}
     const cur=actGet();
     if(a.tdays){
       if(cur&&!cur.tdays){msg.textContent=ar?'التطبيق مفعّل بالفعل ✓':'The app is already activated ✓';return}
       if(trGet()){msg.textContent=ar?'فترة التجربة اتستخدمت على الموبايل ده قبل كده — اطلب كود التفعيل الكامل':'The trial was already used on this phone - ask for the full activation code';return}
       const t0=dayStr(new Date());trSet({s:t0,x:t0})}
-    try{localStorage.setItem(ACT_KEY,JSON.stringify({c:r.code?(r.code+(a.raw?'.'+a.raw:'')):sent,plan:r.plan||'',exp:r.expires||''}))}catch(e){}
+    try{localStorage.setItem(ACT_KEY,JSON.stringify({c:r.code?(r.code+(used?'.'+used:'')):(a.m+(used?'.'+used:'')),plan:r.plan||'',exp:r.expires||''}))}catch(e){}actPollStop();
     $('act').classList.remove('on');document.body.style.overflow='';render();wmFoot();
     if(a.tdays){trBanner(trTick(a));toast(ar?'اتفعّلت النسخة التجريبية ✓':'Trial activated ✓')}
     else toast(ar?'تم التفعيل ✓':'Activated ✓');maybeWN()
   }).catch(()=>{msg.textContent=ar?'التفعيل محتاج اتصال بالنت — وصّل النت وجرّب تاني':'Activation needs internet - connect and try again'})}
+
+
 function actWarn(){const ar=S.lang!=='en';$('act_w').classList.add('on');actWarnPaint()}
 function actWarnPaint(){const ar=S.lang!=='en',full=$('act_full')&&$('act_full').checked,b=$('act_wb');
   b.innerHTML=`<p>${ar?'هيتفتح واتساب برسالة جاهزة ليك أنت تراجعها وتبعتها بنفسك، ومفيش حاجة بتتبعت من التطبيق نفسه.':'WhatsApp will open with a ready message that you review and send yourself. The app itself sends nothing.'}</p>
@@ -2149,7 +2205,9 @@ function actPaint(exp){const ar=S.lang!=='en';$('act').innerHTML=`<div class="lk
   <small>${exp?(ar?'للاستمرار، ابعت كود الجهاز على واتساب للرقم 01229080711 واطلب كود التفعيل الكامل':'To continue, send the device code on WhatsApp to 01229080711 and ask for the full activation code'):(ar?'التطبيق محتاج تفعيل على الموبايل ده':'This phone needs to be activated')}</small>
   <div class="lksub">${ar?'كود الجهاز':'Device code'}</div>
   <div class="actcode" dir="ltr" onclick="actCopy()">${devShow()}</div>
-  <button class="actbtn" onclick="actWarn()">${ar?'إرسال الكود على واتساب':'Send the code on WhatsApp'}</button>
+  <button class="actbtn wa" onclick="actWa()">${ar?'ابعت الكود على واتساب':'Send the code on WhatsApp'}</button>
+  <div class="actwait" id="act_wait">${ar?'⏳ في انتظار التفعيل من المطوّر — التطبيق هيفتح لوحده':'⏳ Waiting for the developer to activate this device — the app opens by itself'}</div>
+  <button class="actlink" onclick="actWarn()">${ar?'إرسال مع نسخة من بياناتي (اختياري)':'Send with a copy of my data (optional)'}</button>
   <div class="lksub" style="margin-top:18px">${ar?'اكتب كود التفعيل اللي وصلك':'Enter the activation code you received'}</div>
   <input id="act_in" dir="ltr" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX" onkeydown="if(event.key==='Enter')actTry()">
   <div class="lkmsg" id="act_msg"></div>
@@ -2158,10 +2216,21 @@ function actPaint(exp){const ar=S.lang!=='en';$('act').innerHTML=`<div class="lk
  <div id="act_w"><div class="actw"><h2>⚠ ${ar?'تنبيه قبل الإرسال':'Before anything is sent'}</h2><div id="act_wb"></div></div></div>`}
 function actRecheck(){try{
   if(!ACT_API||ACT_API.indexOf('YOUR-WORKER')>=0)return;
-  const o=JSON.parse(localStorage.getItem(ACT_KEY)||'null');if(!o||!o.c)return;
+  const o=JSON.parse(localStorage.getItem(ACT_KEY)||'null');if(!o)return;
+  /* v1.1.5: a device unlocked from the server holds no code to verify */
+  if(!o.c){
+    if(o.st)actStatus().then(s=>{if(s&&!s.active&&s.reason==='revoked'){try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload()}});
+    return}
   fetch(ACT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode(),code:o.c})}).then(r=>r.json()).then(r=>{
     if(!r)return;
-    if(!r.valid){try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload();return}
+    if(!r.valid){
+      if(r.reason==='revoked'){try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload();return}
+      /* the stored code no longer verifies (the secret was rotated, say). If the
+         server says this device is active, keep it unlocked instead of locking it. */
+      return actStatus().then(s=>{
+        if(!s)return;   /* no answer: never lock a working device on a network blip */
+        if(s.active){o.st=1;o.plan=s.plan||o.plan||'';o.exp=s.expires||o.exp||'';try{localStorage.setItem(ACT_KEY,JSON.stringify(o))}catch(e){};if($('act')&&$('act').classList.contains('on'))actUnlockNow();return}
+        try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload()})}
     const a=actParse(o.c);
     if(r.code&&a&&r.code!==a.m)o.c=r.code+(a.raw?'.'+a.raw:'');
     o.plan=r.plan||o.plan||'';o.exp=r.expires||'';try{localStorage.setItem(ACT_KEY,JSON.stringify(o))}catch(e){}
@@ -2196,15 +2265,19 @@ function wmFoot(){const w=actWm();let f=$('wmfoot');
 #act_w .actchk input{width:20px;height:20px;margin-top:3px;flex:none}
 #act .lkexp{display:inline-block;background:#c9a227;color:#14284b;font-weight:800;font-size:14.5px;border-radius:12px;padding:8px 14px;margin-top:12px}
 #trbar{position:sticky;z-index:39;background:#c9a227;color:#14284b;text-align:center;font-weight:800;font-size:13.5px;padding:8px 12px;box-shadow:0 2px 8px #0002;border-radius:0 0 14px 14px}
+#act .actbtn.wa{background:#25d366;border-color:#25d366;color:#06230f;margin-top:10px}
+#act .actwait{font-size:12.5px;color:#9fb3d1;margin-top:8px;min-height:16px}
+#act .actwait.bad{color:#ffb4a8}
+#act .actlink{background:none;border:0;color:#b9c6dd;font-size:12px;text-decoration:underline;margin-top:12px;padding:6px}
 `;document.head.appendChild(st);
 const d=document.createElement('div');d.id='act';document.body.appendChild(d);
 const a0=actGet();let lk=!a0,exp=false,t0=null;
   if(a0&&a0.exp&&a0.exp<dayStr(new Date())){lk=true;exp=true}
 if(a0&&a0.tdays){t0=trTick(a0);if(t0.left<=0){lk=true;exp=true}}
-if(lk){actPaint(exp);d.classList.add('on');document.body.style.overflow='hidden'}
+if(lk){actPaint(exp);d.classList.add('on');document.body.style.overflow='hidden';actPoll()}
 else if(t0)trBanner(t0)})();try{actRecheck()}catch(e){}
 setInterval(()=>{const a=actGet();if(!a||!a.tdays)return;const st=trTick(a);
-  if(st.left<=0){trUnbar();actPaint(true);$('act').classList.add('on');document.body.style.overflow='hidden'}
+  if(st.left<=0){trUnbar();actPaint(true);$('act').classList.add('on');document.body.style.overflow='hidden';actPoll()}
   else trBanner(st)},60000);
 Object.assign(TR.ar,{vTxt:'الإصدار 19 — تفعيل بتجربة مؤقتة وإدخال كود أسهل'});Object.assign(TR.en,{vTxt:'Version 19 — trial activation and easier code entry'});
 const _r18=render;render=function(){_r18();wmFoot()};
