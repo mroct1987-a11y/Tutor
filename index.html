@@ -4491,10 +4491,10 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
 (function(){
   if(window.__PARENT)return;
   try{
-    TR.ar.vTxt='الإصدار 1.1.1 — خطط التفعيل: تجريبي / شهر / سنة / دائم';
-    TR.en.vTxt='Version 1.1.1 — activation plans: trial / month / year / lifetime';
+    TR.ar.vTxt='الإصدار 1.1.7 — خطط التفعيل: تجريبي / شهر / سنة / دائم';
+    TR.en.vTxt='Version 1.1.7 — activation plans: trial / month / year / lifetime';
   }catch(e){}
-  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.1'};
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.7'};
   try{v28Foot()}catch(e){}
   try{render()}catch(e){}
 })();
@@ -4660,6 +4660,35 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
   }catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.6'};
   try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="v117d">
+(function(){
+  if(window.__PARENT)return;
+  try{
+    TR.ar.vTxt='الإصدار 1.1.7 — كود الجهاز في الإعدادات';
+    TR.en.vTxt='Version 1.1.7 — device code in Settings';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.1.7'};
+  window.v117Wa=function(){var ar=S.lang!=='en';
+    var t=(ar?'السلام عليكم، ده كود جهازي لتفعيل محفظة المعلم: ':'Hello, this is my device code to activate Teacher Wallet: ')+devShow();
+    window.open('https://wa.me/'+ACT_WA+'?text='+encodeURIComponent(t),'_blank')};
+  window.v117Copy=function(){v33Copy(devShow(),S.lang!=='en'?'اتنسخ ✓':'Copied ✓')};
+  function v117Dev(){try{
+    var app=document.getElementById('sec-app');if(!app)return;
+    var ar=S.lang!=='en',c=document.getElementById('v117dev');
+    if(c)c.remove();
+    c=document.createElement('div');c.id='v117dev';
+    c.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid rgba(125,144,179,.35)';
+    app.appendChild(c);
+    c.innerHTML='<div style="font-weight:800;font-size:15px">🔑 '+(ar?'كود الجهاز':'Device code')+'</div>'+
+      '<div dir="ltr" id="v117code" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;letter-spacing:4px;font-weight:800;text-align:center;color:#c9a227;background:#14284b;border-radius:14px;padding:12px 6px;margin:8px 0;user-select:all;-webkit-user-select:all">'+devShow()+'</div>'+
+      '<div class="row3"><button onclick="v117Copy()" id="v117cp">📋 '+(ar?'نسخ':'Copy')+'</button>'+
+      '<button class="ok" onclick="v117Wa()" id="v117wa">'+(ar?'إرسال على واتساب':'Send on WhatsApp')+'</button></div>';
+  }catch(e){}}
+  var _r117=window.render;window.render=function(){_r117();v117Dev()};
+  try{v28Foot()}catch(e){}
+  v117Dev();
 })();
 </script>
 </body></html>
