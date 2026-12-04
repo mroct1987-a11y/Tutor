@@ -4691,4 +4691,220 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
   v117Dev();
 })();
 </script>
+<style id="v120s">
+/* v1.2.0: install straight from inside the app, no Chrome menu */
+#v120inst{margin:12px 0 2px;padding:12px;border:1.5px solid var(--or);border-radius:12px;background:var(--orbg)}
+[data-theme=dark] #v120inst{background:#2a1d10;border-color:#7a4a12}
+#v120inst .instbig{width:100%;min-height:54px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:0}
+#v120inst .isub{font-size:12.5px;color:var(--mut);font-weight:700;margin-top:8px;line-height:1.55;text-align:center}
+#v120inst .itit{font-size:14px;font-weight:800;color:var(--fg);margin-bottom:8px}
+.iosstep{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.55;font-weight:700;color:var(--fg)}
+.iosstep+.iosstep{margin-top:7px}
+.iosstep .k{flex:0 0 auto;width:22px;height:22px;border-radius:6px;background:var(--or);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+#v120home{margin:0 0 8px;padding:10px 12px}
+#v120home .ihrow{display:flex;align-items:center;gap:9px}
+#v120home .ihtx{flex:1 1 auto;min-width:0}
+#v120home .ihtx b{font-size:14px;display:block}
+#v120home .ihtx small{display:block;color:var(--mut);font-size:12px;font-weight:700;line-height:1.45;margin-top:2px}
+#v120home .ihb{flex:0 0 auto;min-height:42px;padding:0 16px;font-size:14px;font-weight:800;border-radius:10px;border:0;white-space:nowrap}
+#v120home .ihx{flex:0 0 auto;width:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:17px;font-weight:700;line-height:1}
+</style>
+<script id="v120j">
+(function(){
+  if(window.__PARENT)return;
+  var K='hesaty_inst_hint';
+  function AR(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
+  function wasDismissed(){try{return localStorage.getItem(K)==='1'}catch(e){return false}}
+  function dismiss(){try{localStorage.setItem(K,'1')}catch(e){}}
+  function isDone(){try{return window.__installed===true||isInst()}catch(e){return window.__installed===true}}
+  function st(){
+    if(isDone())return 'done';
+    if(bip)return 'ready';
+    if(isIOS()&&isHttp())return 'ios';
+    return 'none';
+  }
+  window.v120Hide=function(){dismiss();var e=document.getElementById('v120home');if(e&&e.parentNode)e.parentNode.removeChild(e)};
+  window.v120Install=async function(){
+    if(!bip){try{openGuide()}catch(e){}return}
+    var ev=bip;
+    try{
+      ev.prompt();
+      var c=await ev.userChoice;
+      if(c&&c.outcome==='accepted'){
+        window.__installed=true;dismiss();
+        try{toast(AR('جاري تحميل التطبيق… ✓','Downloading the app… ✓'))}catch(e){}
+      }
+    }catch(e){}
+    if(!window.__installed)bip=null;
+    try{render()}catch(e){}
+  };
+  window.doInstall=function(){return window.v120Install()};
+  window.addEventListener('appinstalled',function(){window.__installed=true;dismiss();try{render()}catch(e){}});
+  function block(){
+    var app=document.getElementById('sec-app');if(!app)return;
+    var old=document.getElementById('v120inst');if(old&&old.parentNode)old.parentNode.removeChild(old);
+    var s=st();if(s!=='ready'&&s!=='ios')return;
+    var d=document.createElement('div');d.id='v120inst';
+    if(s==='ready'){
+      d.innerHTML='<button class="ok instbig" onclick="v120Install()">'+ic('install',20)+' '+AR('ثبت التطبيق','Install the app')+'</button>'+
+        '<div class="isub">'+AR('دوس هنا وهيتنزل على طول، من غير ما تدور في قائمة كروم. بعدها أيقونة محفظة المعلم تبقى على شاشة الموبايل والتطبيق يفتح من غير نت.','Tap here and it installs straight away, with no Chrome menu. After that the icon sits on your home screen and the app opens offline.')+'</div>';
+    }else{
+      d.innerHTML='<div class="itit">🍎 '+AR('التثبيت على الآيفون','Installing on iPhone')+'</div>'+
+        '<div class="iosstep"><span class="k">1</span><span>'+AR('دوس زر المشاركة <b>⬆️</b> تحت في سفاري.','Tap the Share button <b>⬆️</b> at the bottom of Safari.')+'</span></div>'+
+        '<div class="iosstep"><span class="k">2</span><span>'+AR('اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')+'</span></div>'+
+        '<div class="iosstep"><span class="k">3</span><span>'+AR('دوس <b>«إضافة»</b> — الأيقونة هتظهر على الشاشة، والتطبيق هيفتح من غير نت.','Tap <b>Add</b> — the icon appears on your screen and the app opens offline.')+'</span></div>';
+    }
+    var r3=app.querySelector('.row3');
+    if(r3&&r3.parentNode===app)app.insertBefore(d,r3);else app.appendChild(d);
+    /* the old generic guide button says the same thing in more confusing words */
+    if(r3){var gb=r3.querySelector('button[onclick*="openGuide"]');if(gb&&gb.parentNode)gb.parentNode.removeChild(gb)}
+  }
+  function killOld(){
+    /* the old v8 install banner inside the Today card: our button replaces it */
+    var td=document.getElementById('sec-today');if(!td)return;
+    [].forEach.call(td.querySelectorAll('.banner'),function(b){
+      if(b.querySelector('button[onclick*="doInstall"]')&&b.parentNode)b.parentNode.removeChild(b)});
+  }
+  function home(){
+    var m=document.getElementById('main');if(!m)return;
+    var old=document.getElementById('v120home');if(old&&old.parentNode)old.parentNode.removeChild(old);
+    killOld();
+    var s=st();
+    if(s!=='ready'&&s!=='ios')return;
+    if(wasDismissed())return;
+    var d=document.createElement('div');d.className='card noprint';d.id='v120home';
+    var body;
+    if(s==='ready'){
+      body='<div class="ihtx"><b>📲 '+AR('خلي التطبيق على شاشتك','Keep the app on your screen')+'</b><small>'+AR('دوس وهيتنزل على طول، ويفتح من غير نت.','Tap and it installs right away, and opens offline.')+'</small></div>'+
+        '<button class="ok ihb" onclick="v120Install()">'+AR('ثبت التطبيق','Install app')+'</button>';
+    }else{
+      body='<div class="ihtx"><b>📲 '+AR('تثبيت على الآيفون','Install on iPhone')+'</b><small>'+AR('زر المشاركة ⬆️ في سفاري، وبعدين «إضافة إلى الشاشة الرئيسية».','Share ⬆️ in Safari, then “Add to Home Screen”.')+'</small></div>';
+    }
+    d.innerHTML='<div class="ihrow">'+body+'<button class="ihx" onclick="v120Hide()" aria-label="'+AR('إغلاق','Close')+'">✕</button></div>';
+    m.insertBefore(d,m.firstChild);
+  }
+  try{
+    TR.ar.vTxt='الإصدار 1.2.0 — تثبيت التطبيق من جوه البرنامج بضغطة واحدة';
+    TR.en.vTxt='Version 1.2.0 — install the app from inside with one tap';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.2.0'};
+  try{v28Foot()}catch(e){}
+  var _r=window.render;
+  window.render=function(){
+    var old=document.getElementById('v120home');if(old&&old.parentNode)old.parentNode.removeChild(old);
+    _r();try{block();home()}catch(e){if(window.console)console.error('v120',e)}};
+  try{
+    WN.ar.push({e:'📲',t:'ثبت التطبيق من جوه البرنامج',s:'جديد في الإصدار 1.2.0',b:'في «عن التطبيق» بقى فيه زرار <b>«ثبت التطبيق»</b> — دوس عليه والتطبيق يتنزل على طول، من غير ما تدور على الثلاث نقط في كروم. وعلى الآيفون الخطوات مكتوبة بالتفصيل (زر المشاركة ← إضافة إلى الشاشة الرئيسية).'});
+    WN.en.push({e:'📲',t:'Install the app from inside',s:'New in version 1.2.0',b:'In "About the app" there is now an <b>Install the app</b> button: tap it and the app installs straight away, with no Chrome menu. On the iPhone the steps are written out (Share → Add to Home Screen).'});
+  }catch(e){}
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){}
+})();
+</script>
+
+<style id="v130s">
+#v130cal{margin-top:10px;padding:10px;border:1.5px solid var(--or);border-radius:12px;background:var(--orbg)}
+[data-theme=dark] #v130cal{background:#2a1d10;border-color:#7a4a12}
+#v130cal .calbtn{width:100%;min-height:50px;font-size:15px;font-weight:800;border-radius:12px;border:0}
+#v130cal .cn{font-size:12.5px;color:var(--mut);font-weight:700;line-height:1.6;margin-top:8px}
+#v130cal .cn b{color:var(--fg)}
+</style>
+<script id="v130j">
+(function(){
+  if(window.__PARENT)return;
+  function AR(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
+  var p2=function(n){return String(n).padStart(2,'0')};
+  var CODE=['SU','MO','TU','WE','TH','FR','SA'];
+  function esc2(s){return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+  function fold(line){
+    var enc=new TextEncoder(),out=[],cur='',bytes=0,lim=72;
+    Array.from(line).forEach(function(ch){
+      var b=enc.encode(ch).length;
+      if(bytes+b>lim){out.push(cur);cur=' '+ch;bytes=1+b;lim=72}else{cur+=ch;bytes+=b}
+    });
+    out.push(cur);return out.join('\r\n');
+  }
+  function mm(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?(+m[1])*60+(+m[2]):null}
+  function fl(d,minu){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'T'+p2(Math.floor(minu/60)%24)+p2(minu%60)+'00'}
+  function utcStamp(){var d=new Date();return d.getUTCFullYear()+p2(d.getUTCMonth()+1)+p2(d.getUTCDate())+'T'+p2(d.getUTCHours())+p2(d.getUTCMinutes())+p2(d.getUTCSeconds())+'Z'}
+  function nextDate(days){
+    var now=new Date();now.setHours(0,0,0,0);
+    for(var i=0;i<7;i++){var d=new Date(now);d.setDate(now.getDate()+i);if(days.indexOf(d.getDay())>-1)return d}
+    return now;
+  }
+  /* classes with the same name, subject, room and times are merged into ONE weekly event on all their days */
+  function buildICS(){
+    var t=S.teachers.find(function(x){return x.id===S.tcur})||S.teachers[0];
+    var s=schOf(t),lead=s.lead||10,groups={},order=[];
+    s.classes.forEach(function(c){
+      if(mm(c.from)==null)return;
+      var k=[c.name,c.subject||'',c.room||'',c.from,c.to||''].join('|');
+      if(!groups[k]){groups[k]={c:c,days:[]};order.push(k)}
+      if(groups[k].days.indexOf(c.day)<0)groups[k].days.push(c.day);
+    });
+    if(!order.length)return null;
+    var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hesaty//School Timetable//AR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+esc2(AR('حصص المدرسة','School classes'))],stamp=utcStamp(),n=0;
+    order.forEach(function(k){
+      var g=groups[k],c=g.c,days=g.days.slice().sort(function(a,b){return a-b});
+      var st=mm(c.from),en=c.to&&mm(c.to)>st?mm(c.to):st+45,d0=nextDate(days);
+      var sum='🏫 '+c.name+(c.subject?' — '+c.subject:'');
+      var desc=AR('حصة مدرسة من محفظة المعلم','School class from Teacher Wallet')+(c.room?' · '+c.room:'');
+      L.push('BEGIN:VEVENT');
+      L.push('UID:hesaty-school-'+(t.id||'t')+'-'+c.id+'@hesaty');
+      L.push('DTSTAMP:'+stamp);
+      L.push('SEQUENCE:'+Math.floor(Date.now()/1000));
+      L.push('DTSTART:'+fl(d0,st));
+      L.push('DTEND:'+fl(d0,en));
+      L.push('RRULE:FREQ=WEEKLY;BYDAY='+days.map(function(d){return CODE[d]}).join(','));
+      L.push('SUMMARY:'+esc2(sum));
+      L.push('DESCRIPTION:'+esc2(desc));
+      if(c.room)L.push('LOCATION:'+esc2(c.room));
+      L.push('TRANSP:OPAQUE');
+      L.push('BEGIN:VALARM');
+      L.push('ACTION:DISPLAY');
+      L.push('DESCRIPTION:'+esc2(sum));
+      L.push('TRIGGER:-PT'+lead+'M');
+      L.push('END:VALARM');
+      L.push('END:VEVENT');n++;
+    });
+    L.push('END:VCALENDAR');
+    return {text:L.map(fold).join('\r\n')+'\r\n',n:n,lead:lead};
+  }
+  window.v130Export=function(){
+    var r=buildICS();
+    if(!r){try{toast(AR('ضيف حصص الأول','Add classes first'))}catch(e){}return}
+    var blob=new Blob([r.text],{type:'text/calendar;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='school-timetable.ics';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);if(a.parentNode)a.parentNode.removeChild(a)},4000);
+    try{toast(AR('اتجهز ملف التقويم ✓ افتحه من التنزيلات','Calendar file ready ✓ open it from Downloads'))}catch(e){}
+  };
+  window.v130ICS=buildICS;
+  function addBox(){
+    var rem=document.querySelector('#sec-sch .s4rem');if(!rem)return;
+    var old=document.getElementById('v130cal');if(old&&old.parentNode)old.parentNode.removeChild(old);
+    var t=S.teachers.find(function(x){return x.id===S.tcur})||S.teachers[0];
+    var has=schOf(t).classes.length>0;
+    var d=document.createElement('div');d.id='v130cal';
+    d.innerHTML='<button type="button" class="ok calbtn"'+(has?'':' disabled')+' onclick="v130Export()">📅 '+AR('ضيف التنبيهات في تقويم الموبايل','Add reminders to the phone calendar')+'</button>'+
+      '<div class="cn">'+AR('بيطلّع ملف تقويم بحصصك كل أسبوع من غير نهاية، ومعاه منبّه قبل كل حصة بالمدة اللي اخترتها فوق. المنبّه ييجي من تقويم الموبايل نفسه، حتى لو التطبيق مقفول. <b>اعمل ده مرة واحدة بس.</b>','Creates a calendar file with your classes repeating every week with no end, each with an alarm before it by the time chosen above. The alarm comes from the phone calendar itself, even when the app is closed. <b>Do this once.</b>')+'</div>'+
+      '<div class="cn">⚠️ '+AR('<b>لو عدّلت الجدول</b> (ضفت أو غيّرت أو حذفت حصة أو غيّرت مدة التنبيه): امسح حصص «🏫» القديمة من تقويم الموبايل، وبعدين دوس الزرار تاني.','<b>If you change the timetable</b> (add, edit or delete a class, or change the reminder time): delete the old “🏫” classes from the phone calendar, then tap the button again.')+'</div>';
+    rem.appendChild(d);
+  }
+  try{
+    TR.ar.vTxt='الإصدار 1.3.0 — تنبيهات حصص المدرسة في تقويم الموبايل';
+    TR.en.vTxt='Version 1.3.0 — school class reminders in the phone calendar';
+  }catch(e){}
+  var _vf=window.v28Foot;window.v28Foot=function(){_vf();var v=document.getElementById('v28ver');if(v)v.textContent='v1.3.0'};
+  try{
+    WN.ar.push({e:'📅',t:'تنبيهات المدرسة في تقويم الموبايل',s:'جديد في الإصدار 1.3.0',b:'في تاب «المدرسة» زرار <b>«ضيف التنبيهات في تقويم الموبايل»</b>: بيطلّع حصصك أسبوعياً بلا نهاية مع منبّه قبل كل حصة، والمنبّه بيجي من الموبايل نفسه حتى لو التطبيق مقفول. لو عدّلت الجدول امسح القديم من التقويم وصدّر تاني.'});
+    WN.en.push({e:'📅',t:'School reminders in the phone calendar',s:'New in version 1.3.0',b:'The School tab has an <b>Add reminders to the phone calendar</b> button: it exports your classes weekly with no end date and an alarm before each, coming from the phone itself even when the app is closed. If you change the timetable, delete the old ones from the calendar and export again.'});
+  }catch(e){}
+  var _r=window.render;
+  window.render=function(){_r();try{addBox()}catch(e){if(window.console)console.error('v130',e)}};
+  try{v28Foot()}catch(e){}
+  try{render()}catch(e){}
+})();
+</script>
+
 </body></html>
