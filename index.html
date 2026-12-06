@@ -883,13 +883,14 @@ const gbOn=g=>!!(g&&g.gb);
 function gbOf(s){const g=s&&s.gid?(S.groups||[]).find(x=>x.id===s.gid):null;return g&&g.gb?g:null}
 function gbDates(g){const ids=new Set(S.students.filter(s=>s.gid===g.id).map(s=>s.id)),set=new Set();
   S.records.forEach(r=>{if(r.status==='present'&&ids.has(r.sid)&&r.date>=((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||'')))set.add(r.date)});return [...set].sort()}
-function gbDue(g,dates){const a=+g.gbAmt||0;return g.fee==='month'?new Set(dates.map(d=>d.slice(0,7))).size*a:dates.length*a}
+function gbDue(g,dates,ex){const a=+g.gbAmt||0;return (dates.length+(+ex||0))*a}
 function gbPaid(g,m){return S.payments.filter(p=>p.gid===g.id&&!p.sid&&(!m||String(p.date).startsWith(m))).reduce((n,p)=>n+(+p.amount||0),0)}
-function gCalc(g){const dates=gbDates(g),due=gbDue(g,dates),paid=gbPaid(g);return{dates,n:dates.length,due,paid,bal:paid-due}}
-function gMonth(g,m){return{due:gbDue(g,gbDates(g).filter(d=>d.startsWith(m))),paid:gbPaid(g,m)}}
+function gExtra(g){const e=+g.gbExtra||0;return e>0?e:0}
+function gCalc(g){const dates=gbDates(g),ex=gExtra(g),due=gbDue(g,dates,ex),paid=gbPaid(g);return{dates,n:dates.length,extra:ex,due,paid,bal:paid-due}}
+function gMonth(g,m){return{due:gbDue(g,gbDates(g).filter(d=>d.startsWith(m)),m===today().slice(0,7)?gExtra(g):0),paid:gbPaid(g,m)}}
 function gbMonth(m,k){return S.groups.filter(gbOn).reduce((n,g)=>n+gMonth(g,m)[k],0)}
 function gbOwingN(m){return S.groups.filter(gbOn).filter(g=>{const x=gMonth(g,m);return x.due-x.paid>0.5}).length}
-function gEarn(d){return S.groups.filter(g=>gbOn(g)&&g.fee!=='month').reduce((n,g)=>n+(S.records.some(r=>r.date===d&&r.status==='present'&&S.students.some(s=>s.id===r.sid&&s.gid===g.id))?(+g.gbAmt||0):0),0)}
+function gEarn(d){return S.groups.filter(g=>gbOn(g)).reduce((n,g)=>n+(S.records.some(r=>r.date===d&&r.status==='present'&&S.students.some(s=>s.id===r.sid&&s.gid===g.id))?(+g.gbAmt||0):0),0)}
 function t24(str){const t=parseTime(str);return t?pad(t.h)+':'+pad(t.mi):''}
 function t12(v){if(!v)return '';const p=String(v).split(':');return fmtTime({h:+p[0],mi:+(p[1]||0)})}
 function todayStudents(){const d=today(),dow=new Date().getDay();
@@ -3533,7 +3534,7 @@ body.phone .tabbar,body.phone .toast,body.phone #rep{width:min(480px,100vw)!impo
       last.insertAdjacentHTML('beforebegin',
        '<label class="gbsw"><input type="checkbox" id="g_gb" '+(on?'checked':'')+' onchange="$(\'g_gbx\').style.display=this.checked?\'\':\'none\'">💼 '+X('الحساب على المجموعة','Bill the group')+'</label>'+
        '<div class="hint" style="margin-top:2px">'+X('صاحب المجموعة هو اللي بيدفع، مش كل طالب لوحده. الطلاب بيتضافوا من غير حساب فردي.','The group owner pays, not each student. Students are added with no individual billing.')+'</div>'+
-       '<div id="g_gbx" style="display:'+(on?'':'none')+'"><label>'+X('المبلغ على المجموعة (للحصة أو للشهر حسب طريقة الحساب فوق)','Amount for the group (per session or per month, as billing above)')+' ('+esc(L$())+')</label><input id="g_gba" type="number" inputmode="decimal" min="0" value="'+(g.gbAmt||'')+'">'+
+       '<div id="g_gbx" style="display:'+(on?'':'none')+'"><label>'+X('سعر المجموعة (للحصة)','Group price (per session)')+' ('+esc(L$())+')</label><input id="g_gba" type="number" inputmode="decimal" min="0" value="'+(g.gbAmt||'')+'">'+
        '<label>'+X('صاحب المجموعة (اللي بيدفع)','Group owner (the payer)')+'</label><input id="g_gbn" value="'+esc(g.payer||'')+'">'+
        '<label>'+X('رقم صاحب المجموعة','Payer phone')+'</label><input id="g_gbp" dir="ltr" inputmode="tel" value="'+esc(g.payerPhone||'')+'"></div>');
     }catch(e){console.error('v38',e)}};
@@ -3558,15 +3559,15 @@ body.phone .tabbar,body.phone .toast,body.phone #rep{width:min(480px,100vw)!impo
     if(!waNum(g.payerPhone))return alert(X('مفيش رقم لصاحب المجموعة. أضفه من «تعديل المجموعة».','No payer phone saved. Add it from Edit group.'));
     var c=gCalc(g);if(c.bal>=0)return toast(X('حساب المجموعة مسدد ✓','Group account is settled ✓'));
     var a=fmt(-c.bal),cur=L$(),tn=S.teacher;
-    var m=ar()?'السلام عليكم ورحمة الله 🌸\n'+(g.payer?'أ/ '+g.payer+'،\n':'')+'بنفكّر حضرتك بمستحقات مجموعة «'+g.name+'»: المتبقي '+a+' '+cur+'.\nشكراً لتعاونكم'+(tn?'\nأ/ '+tn:''):
-      'Hello 🌸\n'+(g.payer?g.payer+',\n':'')+'a friendly reminder about the fees for the group "'+g.name+'": '+a+' '+cur+' remaining.\nThank you'+(tn?'\n'+tn:'');
+    var m=ar()?'السلام عليكم ورحمة الله 🌸\n'+(g.payer?'أ/ '+g.payer+'،\n':'')+'بنفكّر حضرتك بمستحقات مجموعة «'+g.name+'»: المتبقي '+a+' '+cur+'.'+(gExtra(g)>0?'\n(+'+gExtra(g)+' حصة إضافية)':'')+'\nشكراً لتعاونكم'+(tn?'\nأ/ '+tn:''):
+      'Hello 🌸\n'+(g.payer?g.payer+',\n':'')+'a friendly reminder about the fees for the group "'+g.name+'": '+a+' '+cur+' remaining.'+(gExtra(g)>0?'\n(+'+gExtra(g)+' extra sessions)':'')+'\nThank you'+(tn?'\n'+tn:'');
     waOpen(g.payerPhone,m);toast(X('فتح واتساب بالرسالة ✓','WhatsApp opened ✓'))};
   var _og=openGroup;openGroup=function(gid){_og(gid);
     try{var g=grp(gid),mb=$('mbody');if(!g||!mb)return;
       var hasPay=S.payments.some(function(p){return p.gid===gid});
       var gbtn=mb.querySelector('.gb');
       if(gbtn)gbtn.insertAdjacentHTML('beforeend','<button class="g" onclick="bulkAdd(\''+gid+'\')">👥 '+X('إضافة طلاب','Add students')+'</button>'+(g.gb?'<button class="ok" onclick="remindG(\''+gid+'\')">💬 '+X('ذكّر صاحب المجموعة','Remind the owner')+'</button>':''));
-      if(g.gb){var mt=mb.querySelector('.meta');if(mt){var old=(g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session'))+' '+fmt(g.price||0)+' '+L$();mt.innerHTML=mt.innerHTML.replace(old,'💼 '+(g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session'))+' '+fmt(g.gbAmt||0)+' '+L$()+' '+X('على المجموعة','for the group'))}}
+      if(g.gb){var mt=mb.querySelector('.meta');if(mt){var old=(g.fee==='month'?X('شهري','monthly'):X('بالحصة','per session'))+' '+fmt(g.price||0)+' '+L$();mt.innerHTML=mt.innerHTML.replace(old,'💼 '+X('بالحصة','per session')+' '+fmt(g.gbAmt||0)+' '+L$()+' '+X('على المجموعة','for the group'))}}
       if(g.gb){
         mb.querySelectorAll('.mrow').forEach(function(r){var b=r.querySelector('b[onclick*="openRep"]');if(!b)return;var m=/openRep\('([^']+)'/.exec(b.getAttribute('onclick')),s=m&&stu(m[1]);
           if(s&&calc(s).bal>=0){var sp=r.querySelector('span');if(sp){sp.className='';sp.textContent='💼 '+X('على المجموعة','on group');sp.style.fontSize='12px';sp.style.color='var(--mut)'}}})}
@@ -3574,7 +3575,7 @@ body.phone .tabbar,body.phone .toast,body.phone #rep{width:min(480px,100vw)!impo
       var c=gCalc(g),P=S.payments.filter(function(p){return p.gid===gid}).sort(function(a,b){return a.date<b.date?1:-1});
       var h='<div class="gbx" id="gbx"><h3>💼 '+X('حساب المجموعة','Group account')+(g.gb?'':' ('+X('متوقف','off')+')')+'</h3>'+
         '<div class="pay">'+X('صاحب المجموعة','Owner')+': <b>'+esc(g.payer||'—')+'</b> · <span dir="ltr">'+esc(g.payerPhone||'—')+'</span><br>'+
-        fmt(g.gbAmt||0)+' '+L$()+' '+(g.fee==='month'?X('للشهر','per month'):X('للحصة','per session'))+' · '+c.n+' '+X('حصة محسوبة','sessions counted')+(((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||''))?' · '+X('من','from')+' '+dfm((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||'')):'')+'</div>'+
+        fmt(g.gbAmt||0)+' '+L$()+' '+X('للحصة','per session')+' · '+c.n+' '+X('حصة محسوبة','sessions counted')+(c.extra>0?' · +'+c.extra+' '+X('حصة إضافية','extra sessions'):'')+(((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||''))?' · '+X('من','from')+' '+dfm((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||'')):'')+'</div>'+
         '<div class="inc3"><div class="stat"><b>'+fmt(c.due)+'</b>'+X('المستحق','Due')+'</div><div class="stat"><b>'+fmt(c.paid)+'</b>'+X('المدفوع','Paid')+'</div><div class="stat"><b class="'+(c.bal<0?'neg':'pos')+'">'+fmt(c.bal<0?-c.bal:0)+'</b>'+X('متأخر','Late')+'</div></div>'+
         '<label>'+X('دفعة جديدة من صاحب المجموعة','New payment from the owner')+'</label><div class="row"><input id="gp_a" type="number" inputmode="decimal" placeholder="'+X('المبلغ','Amount')+'"><input id="gp_d" type="date" value="'+today()+'"></div>'+
         '<input id="gp_n" placeholder="'+X('ملاحظة (اختياري)','Note (optional)')+'" style="margin-top:6px"><div class="row" style="margin-top:8px"><button class="ok" onclick="gPayAdd(\''+gid+'\')">'+X('تسجيل الدفعة','Save payment')+'</button></div>'+
@@ -5068,6 +5069,16 @@ window.w170Sync=function(){var B=window.AndroidWallet;if(!B||!B.setAlarms)return
 var r0=render;render=function(){r0();clearTimeout(timer);timer=setTimeout(w170Sync,1500)};
 document.addEventListener('visibilitychange',function(){if(document.hidden)w170Sync()});window.addEventListener('pagehide',w170Sync);
 setInterval(w170Sync,600000);setTimeout(w170Sync,3000);
+})();
+</script>
+<script id="w190">
+(function(){
+var _gF=gForm;gForm=function(gid){_gF(gid);try{var g=gid?grp(gid):{},a=document.getElementById('g_gba');if(!a||document.getElementById('g_gbe'))return;
+ a.insertAdjacentHTML('afterend','<label>'+X('حصص إضافية (اختياري)','Extra sessions (optional)')+'</label><input id="g_gbe" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="'+(g.gbExtra>0?g.gbExtra:'')+'">')}catch(e){if(window.console)console.error('w190',e)}};
+var _gS=gSave;gSave=function(gid){var el=document.getElementById('g_gbe'),v=el?Math.max(0,Math.floor(+el.value||0)):0;
+ _gS(gid);try{if(el&&document.getElementById('g_gbe'))return;var g=gid?grp(gid):S.groups[S.groups.length-1];if(g){if(v>0)g.gbExtra=v;else delete g.gbExtra;save();render()}}catch(e){if(window.console)console.error('w190',e)}};
+try{TR.ar.vTxt='الإصدار 1.9.0 · حساب المجموعة بالحصة + حصص إضافية';TR.en.vTxt='Version 1.9.0 · group billing per session + extra sessions'}catch(e){}
+var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.0'};try{v28Foot()}catch(e){}
 })();
 </script>
 <style id="w180">
