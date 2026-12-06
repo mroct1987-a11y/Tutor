@@ -1118,7 +1118,7 @@ function monthImage(id){const s=stu(id);const c=drawReport(s,rm);const nm='مح�
 snapshot();render();initManifest();initSW().then(()=>{if(swReg)render()});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 setTimeout(()=>{openSummary();tick()},900);
-setInterval(tick,30000);
+setInterval(function(){tick()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){openSummary();tick()}});
 window.addEventListener('focus',()=>{openSummary();tick()});
 window.addEventListener('online',()=>{toast(T().onMsg);render()});
@@ -4914,7 +4914,7 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
    2) this script block at the end of the file. */
 (function(){
   if(window.__PARENT)return;
-  var WA='201229080711',APPVER='1.4.0',GEN_AR='جديدة',GEN_EN='new';
+  var WA='201229080711',APPVER='1.6.0',GEN_AR='جديدة',GEN_EN='new';
   try{TR.ar.vTxt='الإصدار 1.4.0 — «عندي كود قديم» في شاشة التفعيل';TR.en.vTxt='Version 1.4.0 — "I have an old code" on the lock screen'}catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){try{_vf()}catch(e){}var v=document.getElementById('v28ver');if(v)v.textContent='v1.4.0'};
   function ar(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
@@ -4968,5 +4968,66 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
   try{v28Foot()}catch(e){}
 })();
 
+</script>
+<style id="wallet160-style">
+.w160-rem{margin:12px 0;padding:13px;border:1px solid var(--or,#e06800);border-radius:12px;background:var(--orbg,#fff4e8);color:var(--fg,#14284b)}
+.w160-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;flex-wrap:wrap}.w160-title .w160-state{margin-inline-start:auto;display:flex;gap:4px}
+.w160-rem button{min-height:42px}.w160-state button{min-width:66px;border-radius:8px;padding:7px 12px}.w160-rem button[aria-pressed=true]{background:var(--or,#e06800)!important;color:white!important;border-color:var(--or,#e06800)!important}
+.w160-lead{display:flex;gap:6px;margin-top:8px}.w160-lead button{flex:1;padding:8px 4px;font-size:13px}.w160-hint{font-size:12px;line-height:1.65;color:var(--mut,#666);margin-top:7px}.w160-cal{width:100%;margin-top:9px;font-size:14px!important;font-weight:800}.w160-master{color:#a74b00;font-size:12px;font-weight:800;margin-top:6px}
+[data-theme=dark] .w160-rem{background:#2a1d10}[data-theme=dark] .w160-master{color:#ffbd78}
+#w160-expiry{margin:10px 12px;padding:10px 12px;border:1px solid #e06800;border-radius:10px;background:#fff1df;color:#813b00;font-size:13px;line-height:1.6;font-weight:800}#w160-expiry small{display:block;font-weight:600}.w160-progress{height:5px;border-radius:4px;background:#f4d7b4;margin-top:6px;overflow:hidden}.w160-progress span{display:block;height:100%;background:#e06800}
+</style>
+<script id="wallet160-notifications">
+(function(){
+'use strict';if(window.__PARENT)return;
+var OLD=false;
+function tr(a,e){return S.lang==='en'?e:a}
+function item(kind,id){return kind==='g'?grp(id):stu(id)}
+function active(o){return !!o&&o.sessionNotify!==false}
+function lead(o){var g=o&&o.gid?grp(o.gid):null;return [5,10,15].includes(+o.sessionNotifyLead)?+o.sessionNotifyLead:g&&[5,10,15].includes(+g.sessionNotifyLead)?+g.sessionNotifyLead:(+S.notify.lead||15)}
+function allowed(s){return active(s)&&(!s.gid||!grp(s.gid)||active(grp(s.gid)))}
+function call(kind,id,op,value){return 'w160Set('+esc(JSON.stringify(kind))+','+esc(JSON.stringify(id))+','+esc(JSON.stringify(op))+','+value+')'}
+function box(kind,o){var on=active(o),m=lead(o),g=kind==='s'&&o.gid?grp(o.gid):null;
+return '<section class="w160-rem noprint" data-w160="'+kind+'"><div class="w160-title"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg><span>'+tr('تفعيل الإشعارات','Enable notifications')+'</span><div class="w160-state" role="group" aria-label="'+tr('تفعيل الإشعارات','Enable notifications')+'">'+[true,false].map(function(v){return '<button type="button" aria-pressed="'+(on===v)+'" onclick="'+call(kind,o.id,'on',v)+'">'+(v?tr('تشغيل','On'):tr('توقف','Off'))+'</button>'}).join('')+'</div></div>'+
+'<div class="w160-hint">'+tr('التنبيه قبل الحصة بـ','Remind me before the session')+'</div><div class="w160-lead" role="group" aria-label="'+tr('مدة التنبيه','Reminder time')+'">'+[5,10,15].map(function(v){return '<button type="button" aria-pressed="'+(m===v)+'" onclick="'+call(kind,o.id,'lead',v)+'">'+v+' '+tr('دقائق','min')+'</button>'}).join('')+'</div>'+
+(!S.notify.remind?'<div class="w160-master">'+tr('الإشعارات العامة متوقفة. شغّل «نبّهني قبل كل حصة» من الإعدادات أولاً.','General reminders are off. Enable session reminders in Settings first.')+'</div>':'')+
+(g&&!active(g)?'<div class="w160-master">'+tr('إشعارات المجموعة متوقفة، فتنبيهات طلابها متوقفة كمان.','Group reminders are off, so its students are muted too.')+'</div>':'')+
+'<div class="w160-hint">'+(kind==='g'?tr('الاختيار ده بيتحكم في تنبيهات المجموعة وطلابها. لكل طالب اختياره الخاص كمان.','This controls reminders for the group and its students. Each student also has a separate choice.'):tr('الاختيار ده خاص بالطالب ده بس.','This choice is saved for this student only.'))+' '+tr('التنبيه من التطبيق يوصلك وهو مفتوح أو في الخلفية.','App reminders work while it is open or running in the background.')+'</div>'+
+'<button type="button" class="ok w160-cal" '+(!on||!S.notify.remind||(g&&!active(g))?'disabled ':'')+'onclick="w160Export('+esc(JSON.stringify(kind))+','+esc(JSON.stringify(o.id))+')"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 11h18"/></svg> '+tr('ضيف التنبيهات في تقويم الموبايل','Add reminders to the phone calendar')+'</button>'+
+'<div class="w160-hint">'+tr('منبّه أسبوعي من تقويم الموبايل حتى لو التطبيق مقفول. اعمل ده مرة واحدة. لو غيّرت الموعد أو مدة التنبيه أو اخترت توقف، امسح المواعيد القديمة من تقويم الموبايل بنفسك، وبعدها صدّر تاني لو محتاج.','Weekly phone calendar alarms work even when the app is closed. Import once. If you change a time, reminder lead or switch off, remove the old events from the phone calendar yourself, then export again if needed.')+'</div></section>';
+}
+window.w160Set=function(kind,id,op,value){var o=item(kind,id);if(!o)return;if(op==='on')o.sessionNotify=!!value;else if(op==='lead'&&[5,10,15].includes(+value))o.sessionNotifyLead=+value;else return;save();if(kind==='s')openRep(id,true);else openGroup(id)};
+var rh=repHtml;repHtml=function(s){return rh(s).replace('<div class="sheetbody">','<div class="sheetbody">'+box('s',s))};
+var og=openGroup;openGroup=function(id){og(id);var o=grp(id),b=$('mbody');if(o&&b){var meta=b.querySelector('.meta');if(meta)meta.insertAdjacentHTML('afterend',box('g',o))}};
+/* Retain the existing per-student reminders, with entity-level gates and lead time.
+   Empty groups also get one reminder. This avoids an extra group alert on top of
+   the existing student alerts when a group already has enrolled students. */
+window.w160Tick=function(){if(!S.notify.remind)return;var d=today(),now=new Date(),tid=S.tcur||'t';
+function emit(kind,o,time,mins){var tm=parseTime(time);if(!tm)return;var at=new Date();at.setHours(tm.h,tm.mi,0,0);var diff=(at-now)/60000;if(diff>mins||diff< -5)return;var key='tutor_rem160_'+tid+'_'+d+'_'+kind+'_'+o.id;if(localStorage.getItem(key))return;if(notify(T().nRemTitle,o.name+' · '+time,{tag:'rem160-'+tid+'-'+kind+'-'+o.id}))localStorage.setItem(key,'1')}
+todayStudents().forEach(function(s){if(allowed(s)&&!rec(s.id,d)&&(s.days||[]).includes(now.getDay())&&(!s.start||s.start<=d))emit('s',s,stTm(s),lead(s))});
+(S.groups||[]).forEach(function(g){if(active(g)&&!(members(g.id)||[]).length&&(g.days||[]).includes(now.getDay())&&(!g.start||g.start<=d))emit('g',g,gTm(g,now.getDay()),lead(g))});
+};
+tick=window.w160Tick;
+/* Existing setInterval captured the old tick callback. Its registration is
+   changed in the source to call the current tick, not a second polling loop. */
+function icsEscape(x){return String(x||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function fold(line){var out=[],cur='',bytes=0,enc=new TextEncoder();Array.from(line).forEach(function(ch){var n=enc.encode(ch).length;if(bytes+n>72){out.push(cur);cur=' ';bytes=1}cur+=ch;bytes+=n});out.push(cur);return out.join('\r\n')}
+function stamp(d){return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+'Z'}
+window.w160ICS=function(kind,id){var o=item(kind,id);if(!o||!S.notify.remind||!active(o)||(kind==='s'&&!allowed(o)))return null;var now=new Date(),dow=['SU','MO','TU','WE','TH','FR','SA'],lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Teacher Wallet//Session reminders//AR','CALSCALE:GREGORIAN','METHOD:PUBLISH'],n=0;
+(o.days||[]).forEach(function(day){var date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()+(day-date.getDay()+7)%7);if(o.start&&dayStr(date)<o.start){date=parse(o.start);date.setDate(date.getDate()+(day-date.getDay()+7)%7)}var time=kind==='g'?gTm(o,day):stTm(o,dayStr(date)),tm=parseTime(time);if(!tm)return;date.setHours(tm.h,tm.mi,0,0);if(date<now)date.setDate(date.getDate()+7);var dt=date.getFullYear()+pad(date.getMonth()+1)+pad(date.getDate())+'T'+pad(tm.h)+pad(tm.mi)+'00',title='🔔 '+o.name;
+lines.push('BEGIN:VEVENT','UID:hesaty-session-'+(S.tcur||'t')+'-'+kind+'-'+o.id+'-'+day+'@hesaty','DTSTAMP:'+stamp(now),'SEQUENCE:'+Math.floor(Date.now()/1000),'DTSTART:'+dt,'RRULE:FREQ=WEEKLY;BYDAY='+dow[day],'SUMMARY:'+icsEscape(title),'DESCRIPTION:'+icsEscape(tr('تذكير حصة من محفظة المعلم','Session reminder from Teacher Wallet')),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(title),'TRIGGER:-PT'+lead(o)+'M','END:VALARM','END:VEVENT');n++});
+lines.push('END:VCALENDAR');return n?{text:lines.map(fold).join('\r\n')+'\r\n',n:n}:null};
+window.w160Export=function(kind,id){var r=w160ICS(kind,id);if(!r)return toast(tr('راجع التشغيل والأيام ومواعيد الحصص أولاً','Check reminders, days and session times first'));var blob=new Blob([r.text],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(kind==='g'?'group':'student')+'-reminders.ics';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);toast(tr('اتجهز ملف التقويم ✓ افتحه من التنزيلات','Calendar file ready. Open it from Downloads'))};
+var version=OLD?'1.0.3':'1.6.0';
+TR.ar.vTxt='الإصدار '+version+' · إشعارات لكل طالب ومجموعة';TR.en.vTxt='Version '+version+' · student and group reminders';
+var foot=window.v28Foot;window.v28Foot=function(){if(foot)foot();var v=$('v28ver');if(v)v.textContent='v'+version};
+try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="wallet160-expiry">
+(function(){if(window.__PARENT)return;
+function paint(){try{var a=actGet(),old=document.getElementById('w160-expiry');if(!a||!a.exp||a.tdays){if(old)old.remove();return}var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(a.exp);if(!m){if(old)old.remove();return}var now=new Date(),end=new Date(+m[1],+m[2]-1,+m[3]+1),ms=end-now;if(ms<=0||ms>3*864e5){if(old)old.remove();return}var ar=S.lang!=='en',total=Math.floor(ms/60000),days=Math.floor(total/1440),hours=Math.floor(total%1440/60),mins=total%60;var text=ar?(days?days+' يوم و '+hours+' ساعة':hours?hours+' ساعة و '+mins+' دقيقة':mins+' دقيقة'):(days?days+'d '+hours+'h':hours?hours+'h '+mins+'m':mins+'m');var b=old;if(!b){b=document.createElement('div');b.id='w160-expiry';b.className='noprint';var main=document.getElementById('main');if(!main)return;main.parentNode.insertBefore(b,main)}b.innerHTML='⏳ '+(ar?'اشتراكك قرب ينتهي، باقي ':'Your subscription ends in ')+text+'<small>'+(ar?'آخر يوم في الاشتراك: ':'Last subscription day: ')+a.exp+'</small><div class="w160-progress"><span style="width:'+Math.max(0,Math.min(100,ms/(3*864e5)*100))+'%"></span></div>'}catch(e){}}
+window.w160Expiry=paint;var r=render;render=function(){r();paint()};setInterval(paint,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)paint()});paint();
+})();
 </script>
 </body></html>
