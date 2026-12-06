@@ -4031,6 +4031,8 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
     }).catch(function(){})}
   else if(fpOn()){}
   fpPaint();
+  /* v1.9.5: let the native (APK) shim drive this same UI */
+  window.__fp={paint:fpPaint,offer:fpOffer,avail:function(v){FPA=!!v;try{fpPaint()}catch(e){}}};
 
   /* ================= in-app parent view ================= */
   window.parentView=function(id){
@@ -5101,7 +5103,7 @@ var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElemen
 </script>
 <script id="w192">
 (function(){
-var VER='1.9.4',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
+var VER='1.9.5',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
 window.APP_VER=VER;
 function vc(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<3;i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1}return 0}
 var gp={};window.__wGet=function(id,code,body){var f=gp[id];if(f){delete gp[id];f(code,body)}};
@@ -5140,8 +5142,8 @@ function paint(){try{var app=document.getElementById('sec-app');if(!app||documen
  d.innerHTML='<button class="g" id="w192b" style="width:100%" onclick="w192check()">'+ic('restore',18)+' '+(ar()?'البحث عن تحديث':'Check for updates')+'</button><div id="w192s" class="hint" style="text-align:center;margin-top:6px">'+(ar()?'النسخة الحالية':'Current version')+' v'+VER+'</div>';
  app.appendChild(d)}catch(e){}}
 var r0=window.render;window.render=function(){r0();paint()};paint();
-try{TR.ar.vTxt='الإصدار 1.9.4 · زرار البحث عن تحديث';TR.en.vTxt='Version 1.9.4 · Check for updates button'}catch(e){}
-var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.4'};try{v28Foot()}catch(e){}
+try{TR.ar.vTxt='الإصدار 1.9.5 · زرار البحث عن تحديث';TR.en.vTxt='Version 1.9.5 · Check for updates button'}catch(e){}
+var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.5'};try{v28Foot()}catch(e){}
 })();
 </script>
 <script id="w193">
@@ -5231,7 +5233,7 @@ var _gs=gSave;gSave=function(gid){try{var g=gid?grp(gid):null,nm=document.getEle
   var targets=on?[['g',g]]:(ap?members_(gid).map(function(s){return['s',s]}):[]);targets=targets.filter(function(t){return hasData(t[0],t[1])});
   if(chg&&targets.length&&confirm(ar()?'غيّرت السعر أو المواعيد. تثبّت الحساب القديم ('+(on?'حساب المجموعة':targets.length+' طالب')+') بالسعر والمواعيد القديمة لحد النهارده، والجديد يبدأ من النهارده؟\nموافق = تثبيت. إلغاء = التغيير يتطبق على الحساب كله من غير تثبيت.':'You changed the price or days. Freeze the old account ('+(on?'group billing':targets.length+' students')+') with the old price and days up to today and start the new one today?\nOK = freeze. Cancel = apply to the whole account.'))targets.forEach(function(t){freeze(t[0],t[1])})}}catch(e){if(window.console)console.error('w193',e)}
   return _gs(gid)};
-try{TR.ar.vTxt='الإصدار 1.9.4 · تنبيهات بنغمة مميزة + تثبيت الحساب القديم + حضور المجموعة';TR.en.vTxt='Version 1.9.4 · distinctive reminder tone + freeze old account + group attendance'}catch(e){}
+try{TR.ar.vTxt='الإصدار 1.9.5 · بصمة + نغمة مميزة + تثبيت الحساب القديم + حضور المجموعة';TR.en.vTxt='Version 1.9.5 · fingerprint unlock + distinctive reminder tone + freeze old account + group attendance'}catch(e){}
 })();
 </script>
 <style id="w193s">
@@ -5249,6 +5251,33 @@ function paint(){var box=document.getElementById('w192box');if(!box||document.ge
  box.appendChild(d);document.getElementById('w194b').onclick=function(){try{B.batteryOpt();if(window.w170Sync)w170Sync()}catch(e){}}}
 var r=render;render=function(){r();try{paint()}catch(e){}};try{paint()}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){var s=document.getElementById('w194s');if(s&&B.batteryOk&&B.batteryOk())s.textContent=S.lang!=='en'?'تمام: التطبيق مستثنى من توفير البطارية ✓':'OK: app is exempt from battery saving ✓'}});
+})();
+</script>
+<script id="w195">
+(function(){
+var B=window.AndroidWallet;if(!B||!B.bioPrompt)return;   /* web build: WebAuthn path stays as it is */
+var A=function(){return S.lang!=='en'};
+var FK='hesaty_fp',FA='hesaty_fpasked';
+function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+var on=false,st=0;
+function read(){try{on=!!B.bioOn()}catch(e){on=false}try{st=B.bioState()}catch(e){st=0}}
+read();
+function sync(){LS(FK,(on&&st===1)?'native':null);try{window.__fp&&window.__fp.avail(st===1)}catch(e){}}
+sync();
+function cb(id,fn){window.__wBio=function(i,ok){if(i!==id)return;try{fn(!!ok)}catch(e){}}}
+window.fpUnlock=function(){if(!on||st!==1)return;var id='b'+Date.now()+Math.random();
+  cb(id,function(ok){if(!ok)return;pinBuf='';lockHide();toast(A()?'أهلاً يا مستر 🌷':'Welcome back 🌷');try{maybeWN()}catch(e){}});
+  try{B.bioPrompt(id)}catch(e){}};
+window.fpEnrol=function(){if(st!==1){toast(A()?'سجّل بصمتك من إعدادات الموبايل الأول، وبعدها فعّلها من هنا':'Enrol a fingerprint in the phone settings first, then turn it on here');return}
+  var id='e'+Date.now()+Math.random();
+  cb(id,function(ok){if(!ok)return;on=true;try{B.bioSet(true)}catch(e){}LS(FA,'1');sync();try{window.__fp.paint();window.__fp.offer(false)}catch(e){};render();toast(A()?'البصمة اتفعّلت ✓ المرة الجاية هتفتح ببصمتك':'Fingerprint is on ✓')});
+  try{B.bioPrompt(id)}catch(e){}};
+window.fpOff=function(){on=false;try{B.bioSet(false)}catch(e){}sync();try{window.__fp.paint()}catch(e){};render();toast(A()?'البصمة اتلغت':'Fingerprint turned off')};
+var _lh=lockHide;lockHide=function(){var was=false;try{was=!!(document.getElementById('lock')&&document.getElementById('lock').classList.contains('on'))}catch(e){}
+  _lh.apply(null,arguments);
+  try{if(was&&!on&&st===1&&pinOn()&&!LS(FA)){LS(FA,'1');window.__fp.offer(true)}}catch(e){}};
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;read();sync();try{window.__fp.paint()}catch(e){}});
+setTimeout(function(){try{render()}catch(e){}},1500);
 })();
 </script>
 <style id="w180">
