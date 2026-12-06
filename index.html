@@ -891,7 +891,7 @@ function gbDates(g){const M=S.students.filter(s=>s.gid===g.id),ids=new Set(M.map
     for(let i=0;i<4000&&d<=e;i++,d.setDate(d.getDate()+1)){if(!dys.includes(d.getDay()))continue;const k=ds(d),sts=by[k]||[];
       if(sts.indexOf('cancelled')>-1&&sts.indexOf('present')<0)continue;set.add(k)}}
   R.forEach(r=>{if(r.status==='present'&&(!from||r.date>=from))set.add(r.date)});
-  return [...set].sort()}
+  return [...set].sort().filter(d=>!window.__gbUp||d<window.__gbUp)}
 function gbDue(g,dates,ex){const a=+g.gbAmt||0;return (dates.length+(+ex||0))*a}
 function gbPaid(g,m){return S.payments.filter(p=>p.gid===g.id&&!p.sid&&(!m||String(p.date).startsWith(m))).reduce((n,p)=>n+(+p.amount||0),0)}
 function gExtra(g){const e=+g.gbExtra||0;return e>0?e:0}
@@ -5064,7 +5064,7 @@ try{TR.ar.vTxt='الإصدار 1.8.0 · هوية جديدة وشعار جديد'
 var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=$('v28ver');if(v)v.textContent='v1.8.0'};try{v28Foot()}catch(e){}
 var ar=function(){return S.lang!=='en'};
 window.w170List=function(){var H=window.w160H,out=[],now=Date.now(),tid=S.tcur||'t';
- function add(at,title,body,tag){if(at>now&&out.length<500)out.push({at:at,title:title,body:body,tag:tag})}
+ var seen={};function add(at,title,body,tag){if(at<=now||out.length>=500)return;var o={at:at,title:title,body:body,tag:tag};if(!/^w170-exp/.test(tag)){var k=tag+'|'+new Date(at).getDay()+'|'+new Date(at).getHours()+':'+new Date(at).getMinutes();if(seen[k])return;seen[k]=1;o.rep=7}out.push(o)}
  if(S.notify&&S.notify.remind&&H){
   for(var i=0;i<8;i++){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);var key=ds(d),dow=d.getDay();
    S.students.forEach(function(s){if(!(s.days||[]).includes(dow)||(s.start&&s.start>key)||!H.allowed(s))return;if(i===0&&rec(s.id,key))return;var ts=stTm(s,key),tm=parseTime(ts);if(!tm)return;var at=new Date(d);at.setHours(tm.h,tm.mi,0,0);add(at.getTime()-H.lead(s)*60000,T().nRemTitle,s.name+' · '+ts,'rem160-'+tid+'-s-'+s.id)});
@@ -5097,6 +5097,158 @@ var _gS=gSave;gSave=function(gid){var el=document.getElementById('g_gbe'),v=el?M
  _gS(gid);try{if(el&&document.getElementById('g_gbe'))return;var g=gid?grp(gid):S.groups[S.groups.length-1];if(g){if(v>0)g.gbExtra=v;else delete g.gbExtra;save();render()}}catch(e){if(window.console)console.error('w190',e)}};
 try{TR.ar.vTxt='الإصدار 1.9.1 · حساب المجموعة من بداية الحصص';TR.en.vTxt='Version 1.9.1 · group billing from the start date'}catch(e){}
 var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.1'};try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="w192">
+(function(){
+var VER='1.9.3',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
+window.APP_VER=VER;
+function vc(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<3;i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1}return 0}
+var gp={};window.__wGet=function(id,code,body){var f=gp[id];if(f){delete gp[id];f(code,body)}};
+function get(rel){return new Promise(function(res){
+ if(window.AndroidWallet&&AndroidWallet.httpGet){var id='g'+Date.now()+Math.random();gp[id]=function(c,b){res(c===200?b:null)};setTimeout(function(){if(gp[id]){delete gp[id];res(null)}},12000);try{AndroidWallet.httpGet(id,BASE+rel+(rel.indexOf('?')<0?'?t=':'&t=')+Date.now())}catch(e){res(null)};return}
+ if(!isHttp()){res(null);return}
+ var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){try{ac&&ac.abort()}catch(e){}},12000);
+ fetch(rel+(rel.indexOf('?')<0?'?t=':'&t=')+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.text():null}).then(res).catch(function(){clearTimeout(tm);res(null)})})}
+function remoteVer(){return get('version.json').then(function(t){var v=null;try{v=JSON.parse(t).version}catch(e){}
+ if(v&&/^\d+\.\d+\.\d+$/.test(String(v)))return String(v);
+ return get('').then(function(h){if(!h)return null;var m,best=null,re=/textContent='v(\d+\.\d+\.\d+)'/g;while((m=re.exec(h))){if(!best||vc(m[1],best)>0)best=m[1]}return best})})}
+function say(t,bad){var s=document.getElementById('w192s');if(s){s.textContent=t;s.style.color=bad?'#b45309':'var(--mut)'}}
+function hard(){try{var p=[];if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+ if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+ return Promise.all(p).catch(function(){})}catch(e){return Promise.resolve()}}
+window.w192check=function(){if(busy)return;busy=true;var b=document.getElementById('w192b');if(b)b.disabled=true;
+ var A=ar(),done=function(){busy=false;if(b)b.disabled=false};
+ say(A?'بدور على تحديث...':'Checking for updates...');
+ var apk=!!window.__ANDROID_APK;
+ var swStep=Promise.resolve(false);
+ if(!apk&&isHttp()&&swReg){swStep=swReg.update().then(function(){
+   if(swReg.waiting){try{swReg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}say(A?'فيه نسخة جديدة، بحدّث...':'New version found, updating...');setTimeout(function(){location.reload()},1200);return true}
+   if(swReg.installing){var w=swReg.installing;say(A?'بنزّل النسخة الجديدة...':'Downloading the new version...');
+     return new Promise(function(r){var t=setTimeout(function(){r(false)},9000);w.addEventListener('statechange',function(){if(w.state==='activated'||w.state==='installed'){clearTimeout(t);setTimeout(function(){location.reload()},900);r(true)}})})}
+   return false}).catch(function(){return false})}
+ swStep.then(function(handled){if(handled)return;
+  return remoteVer().then(function(rv){
+   if(!rv){say(A?'مقدرتش أتأكد من النسخة. اتأكد إن النت شغال وجرّب تاني.':'Could not check. Make sure you are online and try again.',true);return}
+   if(vc(rv,VER)>0){
+     if(apk||!isHttp()){say(A?'أنت على v'+VER+' — فيه نسخة أحدث (v'+rv+') على النت. اطلبها من المطوّر.':'You are on v'+VER+' — a newer version (v'+rv+') is online. Ask the developer for it.',true)}
+     else{say(A?'فيه نسخة أحدث (v'+rv+')، بحدّث...':'Newer version (v'+rv+') found, updating...');hard().then(function(){setTimeout(function(){location.reload()},800)})}
+   }else say(A?'أنت على آخر نسخة (v'+VER+') ✓':'You are on the latest version (v'+VER+') ✓')
+  })}).then(done,done)};
+function paint(){try{var app=document.getElementById('sec-app');if(!app||document.getElementById('w192box'))return;
+ var d=document.createElement('div');d.id='w192box';d.className='noprint';d.style.cssText='margin-top:12px';
+ d.innerHTML='<button class="g" id="w192b" style="width:100%" onclick="w192check()">'+ic('restore',18)+' '+(ar()?'البحث عن تحديث':'Check for updates')+'</button><div id="w192s" class="hint" style="text-align:center;margin-top:6px">'+(ar()?'النسخة الحالية':'Current version')+' v'+VER+'</div>';
+ app.appendChild(d)}catch(e){}}
+var r0=window.render;window.render=function(){r0();paint()};paint();
+try{TR.ar.vTxt='الإصدار 1.9.3 · زرار البحث عن تحديث';TR.en.vTxt='Version 1.9.3 · Check for updates button'}catch(e){}
+var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.3'};try{v28Foot()}catch(e){}
+})();
+</script>
+<script id="w193">
+(function(){
+var ar=function(){return S.lang!=='en'};
+var mx=function(a,b){a=a||'';b=b||'';return a>b?a:b};
+function lastF(e){var f=e.frz||[];return f.length?f[f.length-1]:null}
+function frzD(e){var l=lastF(e);return l?l.upTo:''}
+function carry(e){return (e.frz||[]).reduce(function(n,x){return n+(x.settled?0:(+x.bal||0))},0)}
+function swap(lo,hi,fn){var R=S.records,P=S.payments;try{
+  S.records=R.filter(function(r){return(!lo||r.date>=lo)&&(!hi||r.date<hi)});
+  S.payments=P.filter(function(p){var d=String(p.date);return(!lo||d>=lo)&&(!hi||d<hi)});
+  return fn()}finally{S.records=R;S.payments=P}}
+var _cc=calc;calc=function(s){var c=_cc(s);if(!(s.frz&&s.frz.length))return c;var D=frzD(s);
+  var n=swap(D,'',function(){return _cc(Object.assign({},s,{start:mx(s.start,D)}))});
+  c.due=n.due;c.paid=n.paid;c.carry=carry(s);c.bal=n.paid-n.due+c.carry;return c};
+var _gc=gCalc;gCalc=function(g){var c=_gc(g);if(!(g.frz&&g.frz.length))return c;var D=frzD(g);
+  var n=swap(D,'',function(){return _gc(Object.assign({},g,{start:mx(g.start,D),gbFrom:mx(g.gbFrom,D)}))});
+  n.carry=carry(g);n.bal=n.paid-n.due+n.carry;return n};
+function hasData(kind,e){if(kind==='g')return gbDates(e).length>0||S.payments.some(function(p){return p.gid===e.id&&!p.sid});
+  return S.records.some(function(r){return r.sid===e.id})||S.payments.some(function(p){return p.sid===e.id})}
+function mk(kind,e,D){var D0=frzD(e),c;
+  window.__gbUp=D;try{c=swap(D0,D,function(){return kind==='g'?_gc(Object.assign({},e,{start:mx(e.start,D0),gbFrom:mx(e.gbFrom,D0)})):_cc(Object.assign({},e,{start:mx(e.start,D0)}))})}finally{delete window.__gbUp}
+  var o={id:uid(),at:today(),upTo:D,from:D0||(e.start||''),due:c.due,paid:c.paid,bal:c.paid-c.due,settled:false,days:(e.days||[]).slice(),time:e.time||'',price:kind==='g'?(+e.gbAmt||0):(+e.price||0)};
+  if(kind==='g'){o.n=c.n;o.extra=c.extra||0}else{var L=c.L.filter(function(x){return x.date<D&&(!D0||x.date>=D0)});o.p=L.filter(function(x){return x.status==='present'}).length;o.a=L.filter(function(x){return x.status==='absent'}).length}
+  return o}
+function freeze(kind,e){var D=today(),o=mk(kind,e,D);e.frz=(e.frz||[]).concat([o]);if(kind==='g')delete e.gbExtra;save();return o}
+function members_(gid){return S.students.filter(function(s){return s.gid===gid})}
+window.w193freeze=function(kind,id){var e=kind==='g'?grp(id):stu(id);if(!e)return;var A=ar();
+  var c=kind==='g'?gCalc(e):calc(e),tot=c.bal;
+  if(kind==='g'&&!gbOn(e)){var M=members_(id);if(!M.length)return alert(A?'مفيش طلاب في المجموعة':'No students in the group');
+    if(!confirm(A?'تثبيت الحساب القديم لكل طلاب المجموعة ('+M.length+')؟ الحساب القديم يتحفظ كأرشيف بنفس الرصيد الحالي، والجديد يبدأ من النهارده. الأرقام الإجمالية ما بتتغيرش.':'Freeze the old account for all '+M.length+' students? The old account is archived with the same balance and the new one starts today. Totals do not change.'))return;
+    M.forEach(function(s){freeze('s',s)});save();render();openGroup(id);toast(A?'اتثبت ✓':'Frozen ✓');return}
+  if(!confirm(A?'تثبيت الحساب القديم؟ الحساب القديم هيتحفظ كأرشيف (الرصيد الحالي '+fmt(Math.abs(tot))+' '+L$()+') والحساب الجديد يبدأ من النهارده. الرصيد الإجمالي ما بيتغيرش.':'Freeze the old account? It is archived (current balance '+fmt(Math.abs(tot))+' '+L$()+') and a new account starts today. The total balance does not change.'))return;
+  freeze(kind,e);render();if(kind==='g')openGroup(id);else openRep(id);toast(A?'اتثبت ✓':'Frozen ✓')};
+function refresh(kind,id){render();if(kind==='g')openGroup(id);else openRep(id)}
+window.w193unfreeze=function(kind,id){var e=kind==='g'?grp(id):stu(id);if(!e||!(e.frz||[]).length)return;
+  if(!confirm(ar()?'إلغاء آخر تثبيت؟ الحساب هيرجع يتحسب كله مع بعض زي الأول.':'Undo the last freeze? The account goes back to one running total.'))return;
+  e.frz=e.frz.slice(0,-1);if(!e.frz.length)delete e.frz;save();refresh(kind,id)};
+window.w193settle=function(kind,id,fid){var e=kind==='g'?grp(id):stu(id);if(!e)return;var x=(e.frz||[]).find(function(y){return y.id===fid});if(!x)return;
+  if(!confirm(ar()?'تسوية الحساب القديم ('+fmt(Math.abs(x.bal))+' '+L$()+')؟ المبلغ ده هيتشال من رصيد '+(kind==='g'?'المجموعة':'الطالب')+'.':'Settle this old account ('+fmt(Math.abs(x.bal))+' '+L$()+')? The amount is removed from the balance.'))return;
+  x.settled=true;save();refresh(kind,id)};
+window.w193unsettle=function(kind,id,fid){var e=kind==='g'?grp(id):stu(id);if(!e)return;var x=(e.frz||[]).find(function(y){return y.id===fid});if(!x)return;x.settled=false;save();refresh(kind,id)};
+function boxHtml(kind,e){var F=e.frz||[],A=ar(),c=kind==='g'?gCalc(e):calc(e),q="'"+kind+"','"+e.id+"'";
+  var h='<div class="w193box"><h3>🗂 '+(A?'الحساب القديم (الأرشيف)':'Old account (archive)')+'</h3>';
+  if(!F.length)h+='<div class="hint">'+(A?'مفيش حساب مثبّت. دوس «تثبيت» قبل ما تغيّر المواعيد أو السعر، والقديم يتحفظ لوحده والجديد يبدأ من النهارده.':'Nothing frozen yet. Freeze before changing schedule or price: the old account is archived and a new one starts today.')+'</div>';
+  F.slice().reverse().forEach(function(x,i){var b=+x.bal||0,st;
+    if(x.settled)st='<span style="color:var(--mut);text-decoration:line-through">'+fmt(Math.abs(b))+' '+L$()+'</span> <small>'+(A?'(اتسوّت)':'(settled)')+'</small>';
+    else if(b<0)st='<b class="w193g">'+(A?'له ':'Owed to teacher ')+fmt(-b)+' '+L$()+'</b> <small>'+(A?'مديونية قديمة':'old debt')+'</small>';
+    else if(b>0)st='<b class="w193a">'+(A?'عليه ':'Prepaid ')+fmt(b)+' '+L$()+'</b> <small>'+(A?'مدفوع مقدّمًا':'paid in advance')+'</small>';
+    else st='<b>'+(A?'مسدد ✓':'Settled ✓')+'</b>';
+    var cnt=kind==='g'?(x.n+' '+(A?'حصة':'sessions')+(x.extra>0?' +'+x.extra:'')):(x.p+' '+(A?'حضور':'present')+(x.a?' · '+x.a+' '+(A?'غياب':'absent'):''));
+    h+='<div class="w193row"><div><b>'+(x.from?dfm(x.from)+' → ':'')+dfm(x.upTo)+'</b><small style="display:block;color:var(--mut)">'+cnt+' · '+(A?'سعر ':'price ')+fmt(x.price)+' · '+(x.days||[]).map(function(d){return T().days[d]}).join(' ')+'</small>'+
+      '<small style="display:block;color:var(--mut)">'+(A?'مستحق ':'due ')+fmt(x.due)+' · '+(A?'مدفوع ':'paid ')+fmt(x.paid)+'</small></div><div style="text-align:end">'+st+
+      '<div style="margin-top:4px">'+(x.settled?'<button class="sm fit" onclick="w193unsettle('+q+",'"+x.id+"')\">"+(A?'رجّعه':'Undo')+'</button>':(b?'<button class="sm fit" onclick="w193settle('+q+",'"+x.id+"')\">"+(A?'تسوية':'Settle')+'</button>':''))+
+      (i===0?' <button class="sm fit bad" onclick="w193unfreeze('+q+')">'+(A?'إلغاء التثبيت':'Undo freeze')+'</button>':'')+'</div></div></div>'});
+  if(F.length){h+='<div class="hint" style="margin-top:6px">'+(A?'الحساب الجديد من ':'New account from ')+dfm(frzD(e))+' · '+(A?'مستحق ':'due ')+fmt(c.due)+' · '+(A?'مدفوع ':'paid ')+fmt(c.paid)+(c.carry?' · '+(A?'القديم ':'old ')+(c.carry<0?'-':'+')+fmt(Math.abs(c.carry)):'')+'</div>'}
+  h+='<button class="g" style="margin-top:8px;width:100%" onclick="w193freeze('+q+')">📌 '+(A?'تثبيت الحساب القديم':'Freeze the old account')+'</button></div>';return h}
+var _rh=repHtml;repHtml=function(s){var h=_rh(s);try{var k='<div class="row noprint" style="margin-top:12px">';var b='<div class="noprint">'+boxHtml('s',s)+'</div>';
+  if(h.indexOf(k)>-1)h=h.replace(k,b+k);else h+=b}catch(e){if(window.console)console.error('w193',e)}return h};
+/* group attendance for any date */
+function attHtml(g){var A=ar(),M=members_(g.id).sort(function(a,b){return a.name.localeCompare(b.name,'ar')}),d=window.__gAD||today(),gid=g.id;
+  var h='<span class="sub">'+(A?'تسجيل الحضور والغياب':'Attendance')+'</span><div class="w193att"><div class="row" style="align-items:center"><input type="date" id="w193d" max="'+today()+'" value="'+d+'" onchange="w193date(\''+gid+'\',this.value)"><button class="fit sm" onclick="w193date(\''+gid+'\',\''+today()+'\')">'+(A?'النهاردة':'Today')+'</button></div>';
+  if(!M.length)return h+'<div class="hint">'+(A?'مفيش طلاب':'No students')+'</div></div>';
+  h+='<div class="row" style="margin:6px 0;flex-wrap:wrap">'+[['present','ok','✔ '+(A?'الكل حضر':'All present')],['absent','bad','✖ '+(A?'الكل غاب':'All absent')],['cancelled','b','⊘ '+(A?'إلغاء الحصة':'Cancel session')],['none','','↺ '+(A?'مسح':'Clear')]].map(function(x){return '<button class="sm fit '+x[1]+'" onclick="w193all(\''+gid+'\',\''+x[0]+'\')">'+x[2]+'</button>'}).join('')+'</div>';
+  M.forEach(function(s){var r=S.records.find(function(x){return x.sid===s.id&&x.date===d}),cur=r?r.status:'none';
+    h+='<div class="mrow" style="flex-wrap:wrap"><b>'+esc(s.name)+'</b><span class="w193bt">'+[['present','ok','✔ '+T().present],['absent','bad','✖ '+T().absent],['cancelled','b','⊘ '+T().cancelled]].map(function(x){return '<button class="sm fit '+(cur===x[0]?'on '+x[1]:'')+'" onclick="w193set(\''+gid+'\',\''+s.id+'\',\''+x[0]+'\')">'+x[2]+'</button>'}).join('')+'</span></div>'});
+  return h+'</div>'}
+function keep(gid,fn){var mb=document.getElementById('mbody'),top=mb?mb.scrollTop:0;fn();render();openGroup(gid);var m2=document.getElementById('mbody');if(m2)m2.scrollTop=top}
+window.w193date=function(gid,v){if(!v)return;window.__gAD=v>today()?today():v;keep(gid,function(){})};
+window.w193set=function(gid,sid,st){var d=window.__gAD||today();keep(gid,function(){var cur=(S.records.find(function(r){return r.sid===sid&&r.date===d})||{}).status;S.records=S.records.filter(function(r){return!(r.sid===sid&&r.date===d)});if(st!==cur&&st!=='none')S.records.push({sid:sid,date:d,status:st});save()})};
+window.w193all=function(gid,st){var d=window.__gAD||today();keep(gid,function(){members_(gid).forEach(function(s){S.records=S.records.filter(function(r){return!(r.sid===s.id&&r.date===d)});if(st!=='none')S.records.push({sid:s.id,date:d,status:st})});save()})};
+var _og=openGroup;openGroup=function(gid){_og(gid);try{var g=grp(gid),mb=document.getElementById('mbody');if(!g||!mb)return;
+  var gb=mb.querySelector('.gb');if(gb&&!document.getElementById('w193d'))gb.insertAdjacentHTML('afterend',attHtml(g));
+  var subs=[].slice.call(mb.querySelectorAll('.sub')),tsub=subs.filter(function(e){return /الاختبارات|^Tests/.test(e.textContent)})[0];
+  var bx='<div class="noprint">'+boxHtml('g',g)+'</div>';if(tsub)tsub.insertAdjacentHTML('beforebegin',bx);else mb.insertAdjacentHTML('beforeend',bx)}catch(e){if(window.console)console.error('w193',e)}};
+/* offer to freeze before a schedule/price change */
+var _ss=saveStudent;saveStudent=function(id){try{if(id&&document.getElementById('f_pr')){var s=stu(id);if(s&&!gbOf(s)&&hasData('s',s)){
+  var days=[].slice.call(document.querySelectorAll('#f_d input:checked')).map(function(x){return+x.value}).sort().join(),pr=+document.getElementById('f_pr').value||0;
+  if(pr!==(+s.price||0)||days!==(s.days||[]).slice().sort().join()){
+   if(confirm(ar()?'غيّرت السعر أو المواعيد. تثبّت الحساب القديم (بالسعر والمواعيد القديمة لحد النهارده) والجديد يبدأ من النهارده؟\nموافق = تثبيت. إلغاء = التغيير يتطبق على الحساب كله من غير تثبيت.':'You changed the price or days. Freeze the old account (old price and days up to today) and start the new one today?\nOK = freeze. Cancel = apply the change to the whole account.'))freeze('s',s)}}}}catch(e){if(window.console)console.error('w193',e)}
+  return _ss(id)};
+var _gs=gSave;gSave=function(gid){try{var g=gid?grp(gid):null,nm=document.getElementById('g_n');if(g&&nm&&nm.value.trim()&&document.getElementById('g_p')){
+  var days=[].slice.call(document.querySelectorAll('#g_d input:checked')).map(function(x){return+x.value}).sort().join(),pr=+document.getElementById('g_p').value||0,fee=document.getElementById('g_f').value==='month'?'month':'session';
+  var on=gbOn(g),ga=document.getElementById('g_gba'),gba=ga?(+ga.value||0):(+g.gbAmt||0),ap=document.getElementById('g_ap')&&document.getElementById('g_ap').checked;
+  var chg=days!==(g.days||[]).slice().sort().join()||(on&&gba!==(+g.gbAmt||0))||(!on&&(pr!==(+g.price||0)||fee!==g.fee));
+  var targets=on?[['g',g]]:(ap?members_(gid).map(function(s){return['s',s]}):[]);targets=targets.filter(function(t){return hasData(t[0],t[1])});
+  if(chg&&targets.length&&confirm(ar()?'غيّرت السعر أو المواعيد. تثبّت الحساب القديم ('+(on?'حساب المجموعة':targets.length+' طالب')+') بالسعر والمواعيد القديمة لحد النهارده، والجديد يبدأ من النهارده؟\nموافق = تثبيت. إلغاء = التغيير يتطبق على الحساب كله من غير تثبيت.':'You changed the price or days. Freeze the old account ('+(on?'group billing':targets.length+' students')+') with the old price and days up to today and start the new one today?\nOK = freeze. Cancel = apply to the whole account.'))targets.forEach(function(t){freeze(t[0],t[1])})}}catch(e){if(window.console)console.error('w193',e)}
+  return _gs(gid)};
+try{TR.ar.vTxt='الإصدار 1.9.3 · تنبيهات بتشتغل والتطبيق مقفول + تثبيت الحساب القديم + حضور المجموعة';TR.en.vTxt='Version 1.9.3 · update check + freeze old account + group attendance'}catch(e){}
+})();
+</script>
+<style id="w193s">
+.w193box{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0;background:var(--soft)}
+.w193box h3{margin:0 0 6px;font-size:15px}
+.w193row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.w193g{color:#0a7a3d}[data-theme=dark] .w193g{color:#4ade80}
+.w193a{color:#b45309}[data-theme=dark] .w193a{color:#fbbf24}
+.w193att{margin-bottom:8px}.w193bt{display:inline-flex;gap:4px;flex-wrap:wrap}
+</style>
+<script id="w194">
+(function(){var B=window.AndroidWallet;if(!B||!B.batteryOpt)return;
+function paint(){var box=document.getElementById('w192box');if(!box||document.getElementById('w194b'))return;var A=S.lang!=='en',ok=false;try{ok=B.batteryOk()}catch(e){}
+ var d=document.createElement('div');d.style.marginTop='8px';d.innerHTML='<button class="fit" id="w194b" style="width:100%">🔔 '+(A?'خلّي التنبيهات تشتغل دايمًا':'Keep reminders working')+'</button><div class="hint" id="w194s">'+(ok?(A?'تمام: التطبيق مستثنى من توفير البطارية ✓':'OK: app is exempt from battery saving ✓'):(A?'لو التنبيهات بتتأخر، دوس واختار «السماح» عشان الموبايل ما يقفلش التطبيق.':'If reminders are late, tap and choose Allow so the phone does not stop the app.'))+'</div>';
+ box.appendChild(d);document.getElementById('w194b').onclick=function(){try{B.batteryOpt();if(window.w170Sync)w170Sync()}catch(e){}}}
+var r=render;render=function(){r();try{paint()}catch(e){}};try{paint()}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){var s=document.getElementById('w194s');if(s&&B.batteryOk&&B.batteryOk())s.textContent=S.lang!=='en'?'تمام: التطبيق مستثنى من توفير البطارية ✓':'OK: app is exempt from battery saving ✓'}});
 })();
 </script>
 <style id="w180">
