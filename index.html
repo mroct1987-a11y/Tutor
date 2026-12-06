@@ -1,5 +1,21 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><script>/* v39 parent view: read-only, never touches the teacher data */if(/^#p=/.test(location.hash)){window.__PARENT=1;document.documentElement.className+=" pm";try{var __m={};Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){return k in __m?__m[k]:null},setItem:function(k,v){__m[k]=String(v)},removeItem:function(k){delete __m[k]},clear:function(){__m={}},key:function(i){return Object.keys(__m)[i]||null},get length(){return Object.keys(__m).length}}})}catch(e){}}</script><style id="v32s">#splash,html body #splash{background:#ffffff!important;color:#14284b!important}html body #splash h1,html body #splash h1 span,html body #splash p,html body #splash small{color:#14284b!important}html body #splash img{box-shadow:none!important}</style>
+<html lang="ar" dir="rtl"><head><script id="w170-android-shim">
+(function(){var B=window.AndroidWallet;if(!B)return;window.__ANDROID_APK=1;
+var pend=[];function P(){try{return B.perm()}catch(e){return 'default'}}
+function N(title,opts){opts=opts||{};this.title=title;this.body=opts.body||'';this.onclick=null;this.close=function(){};try{B.show(String(title),String(opts.body||''),String(opts.tag||''))}catch(e){}}
+Object.defineProperty(N,'permission',{get:P});
+N.requestPermission=function(cb){return new Promise(function(res){pend.push(res);try{B.request()}catch(e){res(P())}}).then(function(v){if(cb)cb(v);return v})};
+window.__wnPerm=function(v){var a=pend;pend=[];a.forEach(function(r){r(v)})};
+window.Notification=N;
+var oc=HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click=function(){var a=this,h=a.href||'';
+ if(a.hasAttribute('download')&&(h.indexOf('blob:')===0||h.indexOf('data:')===0)){
+  fetch(h).then(function(r){return r.blob()}).then(function(b){var fr=new FileReader();fr.onload=function(){var s=String(fr.result),i=s.indexOf(',');B.saveFile(a.getAttribute('download')||'file',b.type||'application/octet-stream',s.slice(i+1))};fr.readAsDataURL(b)}).catch(function(){oc.call(a)});return}
+ return oc.call(a)};
+try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:function(t){try{B.copy(String(t))}catch(e){}return Promise.resolve()},readText:function(){return Promise.reject(new Error('no'))}}})}catch(e){}
+})();
+</script>
+<script>/* v39 parent view: read-only, never touches the teacher data */if(/^#p=/.test(location.hash)){window.__PARENT=1;document.documentElement.className+=" pm";try{var __m={};Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){return k in __m?__m[k]:null},setItem:function(k,v){__m[k]=String(v)},removeItem:function(k){delete __m[k]},clear:function(){__m={}},key:function(i){return Object.keys(__m)[i]||null},get length(){return Object.keys(__m).length}}})}catch(e){}}</script><style id="v32s">#splash,html body #splash{background:#ffffff!important;color:#14284b!important}html body #splash h1,html body #splash h1 span,html body #splash p,html body #splash small{color:#14284b!important}html body #splash img{box-shadow:none!important}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
@@ -4914,7 +4930,7 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
    2) this script block at the end of the file. */
 (function(){
   if(window.__PARENT)return;
-  var WA='201229080711',APPVER='1.6.0',GEN_AR='جديدة',GEN_EN='new';
+  var WA='201229080711',APPVER='1.7.0',GEN_AR='جديدة',GEN_EN='new';
   try{TR.ar.vTxt='الإصدار 1.4.0 — «عندي كود قديم» في شاشة التفعيل';TR.en.vTxt='Version 1.4.0 — "I have an old code" on the lock screen'}catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){try{_vf()}catch(e){}var v=document.getElementById('v28ver');if(v)v.textContent='v1.4.0'};
   function ar(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
@@ -4996,7 +5012,7 @@ return '<section class="w160-rem noprint" data-w160="'+kind+'"><div class="w160-
 '<button type="button" class="ok w160-cal" '+(!on||!S.notify.remind||(g&&!active(g))?'disabled ':'')+'onclick="w160Export('+esc(JSON.stringify(kind))+','+esc(JSON.stringify(o.id))+')"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:middle"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 11h18"/></svg> '+tr('ضيف التنبيهات في تقويم الموبايل','Add reminders to the phone calendar')+'</button>'+
 '<div class="w160-hint">'+tr('منبّه أسبوعي من تقويم الموبايل حتى لو التطبيق مقفول. اعمل ده مرة واحدة. لو غيّرت الموعد أو مدة التنبيه أو اخترت توقف، امسح المواعيد القديمة من تقويم الموبايل بنفسك، وبعدها صدّر تاني لو محتاج.','Weekly phone calendar alarms work even when the app is closed. Import once. If you change a time, reminder lead or switch off, remove the old events from the phone calendar yourself, then export again if needed.')+'</div></section>';
 }
-window.w160Set=function(kind,id,op,value){var o=item(kind,id);if(!o)return;if(op==='on')o.sessionNotify=!!value;else if(op==='lead'&&[5,10,15].includes(+value))o.sessionNotifyLead=+value;else return;save();if(kind==='s')openRep(id,true);else openGroup(id)};
+window.w160H={allowed:allowed,lead:lead,active:active};window.w160Set=function(kind,id,op,value){var o=item(kind,id);if(!o)return;if(op==='on')o.sessionNotify=!!value;else if(op==='lead'&&[5,10,15].includes(+value))o.sessionNotifyLead=+value;else return;save();if(kind==='s')openRep(id,true);else openGroup(id)};
 var rh=repHtml;repHtml=function(s){return rh(s).replace('<div class="sheetbody">','<div class="sheetbody">'+box('s',s))};
 var og=openGroup;openGroup=function(id){og(id);var o=grp(id),b=$('mbody');if(o&&b){var meta=b.querySelector('.meta');if(meta)meta.insertAdjacentHTML('afterend',box('g',o))}};
 /* Retain the existing per-student reminders, with entity-level gates and lead time.
@@ -5028,6 +5044,28 @@ try{v28Foot()}catch(e){}
 (function(){if(window.__PARENT)return;
 function paint(){try{var a=actGet(),old=document.getElementById('w160-expiry');if(!a||!a.exp||a.tdays){if(old)old.remove();return}var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(a.exp);if(!m){if(old)old.remove();return}var now=new Date(),end=new Date(+m[1],+m[2]-1,+m[3]+1),ms=end-now;if(ms<=0||ms>3*864e5){if(old)old.remove();return}var ar=S.lang!=='en',total=Math.floor(ms/60000),days=Math.floor(total/1440),hours=Math.floor(total%1440/60),mins=total%60;var text=ar?(days?days+' يوم و '+hours+' ساعة':hours?hours+' ساعة و '+mins+' دقيقة':mins+' دقيقة'):(days?days+'d '+hours+'h':hours?hours+'h '+mins+'m':mins+'m');var b=old;if(!b){b=document.createElement('div');b.id='w160-expiry';b.className='noprint';var main=document.getElementById('main');if(!main)return;main.parentNode.insertBefore(b,main)}b.innerHTML='⏳ '+(ar?'اشتراكك قرب ينتهي، باقي ':'Your subscription ends in ')+text+'<small>'+(ar?'آخر يوم في الاشتراك: ':'Last subscription day: ')+a.exp+'</small><div class="w160-progress"><span style="width:'+Math.max(0,Math.min(100,ms/(3*864e5)*100))+'%"></span></div>'}catch(e){}}
 window.w160Expiry=paint;var r=render;render=function(){r();paint()};setInterval(paint,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)paint()});paint();
+})();
+</script>
+<script id="w170-android-tail">
+(function(){if(window.__PARENT)return;
+try{TR.ar.vTxt='الإصدار 1.7.0';TR.en.vTxt='Version 1.7.0'}catch(e){}
+var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=$('v28ver');if(v)v.textContent='v1.7.0'};try{v28Foot()}catch(e){}
+var ar=function(){return S.lang!=='en'};
+window.w170List=function(){var H=window.w160H,out=[],now=Date.now(),tid=S.tcur||'t';
+ function add(at,title,body,tag){if(at>now&&out.length<500)out.push({at:at,title:title,body:body,tag:tag})}
+ if(S.notify&&S.notify.remind&&H){
+  for(var i=0;i<8;i++){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);var key=ds(d),dow=d.getDay();
+   S.students.forEach(function(s){if(!(s.days||[]).includes(dow)||(s.start&&s.start>key)||!H.allowed(s))return;if(i===0&&rec(s.id,key))return;var ts=stTm(s,key),tm=parseTime(ts);if(!tm)return;var at=new Date(d);at.setHours(tm.h,tm.mi,0,0);add(at.getTime()-H.lead(s)*60000,T().nRemTitle,s.name+' · '+ts,'rem160-'+tid+'-s-'+s.id)});
+   (S.groups||[]).forEach(function(g){if(!H.active(g)||(members(g.id)||[]).length||!(g.days||[]).includes(dow)||(g.start&&g.start>key))return;var ts=gTm(g,dow),tm=parseTime(ts);if(!tm)return;var at=new Date(d);at.setHours(tm.h,tm.mi,0,0);add(at.getTime()-H.lead(g)*60000,T().nRemTitle,g.name+' · '+ts,'rem160-'+tid+'-g-'+g.id)})}}
+ try{(S.teachers||[]).forEach(function(t){var s=window.schOf(t);if(!s.on)return;for(var i=0;i<8;i++){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);s.classes.forEach(function(c){if(c.day!==d.getDay())return;var m=/^(\d{1,2}):(\d{2})$/.exec(c.from||'');if(!m)return;var at=new Date(d);at.setHours(+m[1],+m[2],0,0);add(at.getTime()-s.lead*60000,ar()?'حصة بعد '+s.lead+' دقيقة':'Class in '+s.lead+' min',c.name+(c.subject?' — '+c.subject:'')+' · '+c.from+(c.room?' · '+c.room:''),'sch-'+t.id+'-'+c.id)})}})}catch(e){}
+ try{var a=actGet(),lock=0;if(a&&a.tdays){lock=v27LockAt(trTick(a))}else if(a&&a.exp){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(a.exp);if(m)lock=new Date(+m[1],+m[2]-1,+m[3]+1).getTime()}
+  if(lock)[3,2,1].forEach(function(k){var d=new Date(lock);d.setDate(d.getDate()-k);d.setHours(9,0,0,0);add(d.getTime(),ar()?'اشتراكك قرب ينتهي':'Your subscription is ending soon',k===1?(ar()?'النهاردة آخر يوم في الاشتراك':'Today is the last subscription day'):(ar()?'باقي '+k+' أيام على انتهاء الاشتراك':k+' days left on your subscription'),'w170-exp')})}catch(e){}
+ out.sort(function(a,b){return a.at-b.at});return out};
+var timer=null;
+window.w170Sync=function(){var B=window.AndroidWallet;if(!B||!B.setAlarms)return;try{B.setAlarms(JSON.stringify(w170List()))}catch(e){if(window.console)console.error('w170',e)}};
+var r0=render;render=function(){r0();clearTimeout(timer);timer=setTimeout(w170Sync,1500)};
+document.addEventListener('visibilitychange',function(){if(document.hidden)w170Sync()});window.addEventListener('pagehide',w170Sync);
+setInterval(w170Sync,600000);setTimeout(w170Sync,3000);
 })();
 </script>
 </body></html>
