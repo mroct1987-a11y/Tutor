@@ -881,8 +881,17 @@ function stTmList(s){const g=s.gid?(S.groups||[]).find(x=>x.id===s.gid):null;
 /* ---- v38: billing on the group. g.gb=true, g.gbAmt, g.payer, g.payerPhone, g.gbFrom (sessions from this date are on the group). Group payments: {id,gid,date,amount,note} with no sid ---- */
 const gbOn=g=>!!(g&&g.gb);
 function gbOf(s){const g=s&&s.gid?(S.groups||[]).find(x=>x.id===s.gid):null;return g&&g.gb?g:null}
-function gbDates(g){const ids=new Set(S.students.filter(s=>s.gid===g.id).map(s=>s.id)),set=new Set();
-  S.records.forEach(r=>{if(r.status==='present'&&ids.has(r.sid)&&r.date>=((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||'')))set.add(r.date)});return [...set].sort()}
+function gbDates(g){const M=S.students.filter(s=>s.gid===g.id),ids=new Set(M.map(s=>s.id)),set=new Set();
+  const from=((g.gbFrom||'')>(g.start||'')?(g.gbFrom||''):(g.start||''));
+  let st=from;if(!st){M.forEach(s=>{if(s.start&&(!st||s.start<st))st=s.start})}
+  const R=S.records.filter(r=>ids.has(r.sid)&&(!st||r.date>=st));
+  const by={};R.forEach(r=>{(by[r.date]=by[r.date]||[]).push(r.status)});
+  const dys=g.days||[];
+  if(st&&dys.length){let d=parse(st);const e=parse(today());
+    for(let i=0;i<4000&&d<=e;i++,d.setDate(d.getDate()+1)){if(!dys.includes(d.getDay()))continue;const k=ds(d),sts=by[k]||[];
+      if(sts.indexOf('cancelled')>-1&&sts.indexOf('present')<0)continue;set.add(k)}}
+  R.forEach(r=>{if(r.status==='present'&&(!from||r.date>=from))set.add(r.date)});
+  return [...set].sort()}
 function gbDue(g,dates,ex){const a=+g.gbAmt||0;return (dates.length+(+ex||0))*a}
 function gbPaid(g,m){return S.payments.filter(p=>p.gid===g.id&&!p.sid&&(!m||String(p.date).startsWith(m))).reduce((n,p)=>n+(+p.amount||0),0)}
 function gExtra(g){const e=+g.gbExtra||0;return e>0?e:0}
@@ -5073,12 +5082,21 @@ setInterval(w170Sync,600000);setTimeout(w170Sync,3000);
 </script>
 <script id="w190">
 (function(){
-var _gF=gForm;gForm=function(gid){_gF(gid);try{var g=gid?grp(gid):{},a=document.getElementById('g_gba');if(!a||document.getElementById('g_gbe'))return;
+var _gF=gForm;gForm=function(gid){_gF(gid);try{var g=gid?grp(gid):{},a=document.getElementById('g_gba');var stI=document.getElementById('g_st'),cb=document.getElementById('g_gb');
+ if(stI&&!document.getElementById('g_stt')){var lk=document.getElementById('g_lk'),lb=stI.previousElementSibling,hn=stI.nextElementSibling;
+  stI.insertAdjacentHTML('afterend','<button type="button" id="g_stt" class="g" style="margin-top:6px" onclick="var i=document.getElementById(\'g_st\');i.value=today();i.dispatchEvent(new Event(\'input\'))">'+X('النهاردة','Today')+'</button>');
+  if(lk&&lb&&lb.tagName==='LABEL'){var box=document.createElement('div');box.id='g_stbox';box.style.cssText='border:1.5px solid var(--or,#d47017);border-radius:12px;padding:8px 10px;margin:10px 0';
+   lk.parentNode.insertBefore(box,lk);box.appendChild(lb);box.appendChild(stI);box.appendChild(document.getElementById('g_stt'));var w0=document.getElementById('g_stw');if(w0)box.appendChild(w0);var h0=stI.nextElementSibling;
+   [...document.querySelectorAll('#mbody > .hint')].forEach(function(e){if(/بيبدأ من التاريخ ده|Group billing counts from this date/.test(e.textContent))box.appendChild(e)})}}
+ 
+ if(stI&&cb&&!document.getElementById('g_stw')){stI.insertAdjacentHTML('afterend','<div id="g_stw" class="hint" style="display:none;margin-top:4px;color:#b45309;font-weight:700">'+X('حدد تاريخ بداية الحصص عشان الأيام السابقة تتحسب على صاحب المجموعة.','Set the sessions start date so earlier sessions are billed to the group owner.')+'</div>');
+  var upd=function(){var w=document.getElementById('g_stw');if(w)w.style.display=(cb.checked&&!stI.value)?'':'none'};stI.addEventListener('input',upd);stI.addEventListener('change',upd);cb.addEventListener('change',upd);upd()}
+ if(!a||document.getElementById('g_gbe'))return;
  a.insertAdjacentHTML('afterend','<label>'+X('حصص إضافية (اختياري)','Extra sessions (optional)')+'</label><input id="g_gbe" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="'+(g.gbExtra>0?g.gbExtra:'')+'">')}catch(e){if(window.console)console.error('w190',e)}};
 var _gS=gSave;gSave=function(gid){var el=document.getElementById('g_gbe'),v=el?Math.max(0,Math.floor(+el.value||0)):0;
  _gS(gid);try{if(el&&document.getElementById('g_gbe'))return;var g=gid?grp(gid):S.groups[S.groups.length-1];if(g){if(v>0)g.gbExtra=v;else delete g.gbExtra;save();render()}}catch(e){if(window.console)console.error('w190',e)}};
-try{TR.ar.vTxt='الإصدار 1.9.0 · حساب المجموعة بالحصة + حصص إضافية';TR.en.vTxt='Version 1.9.0 · group billing per session + extra sessions'}catch(e){}
-var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.0'};try{v28Foot()}catch(e){}
+try{TR.ar.vTxt='الإصدار 1.9.1 · حساب المجموعة من بداية الحصص';TR.en.vTxt='Version 1.9.1 · group billing from the start date'}catch(e){}
+var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.1'};try{v28Foot()}catch(e){}
 })();
 </script>
 <style id="w180">
