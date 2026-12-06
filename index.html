@@ -2248,7 +2248,7 @@ function actRecheck(){try{
   const o=JSON.parse(localStorage.getItem(ACT_KEY)||'null');if(!o)return;
   /* v1.1.5: a device unlocked from the server holds no code to verify */
   if(!o.c){
-    if(o.st)actStatus().then(s=>{if(s&&!s.active&&s.reason==='revoked'){try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload()}});
+    if(o.st)actStatus().then(s=>{/* v2.0.0: any server answer that this device is not active (suspended, deleted, moved, expired) locks it, not only 'revoked' - a deleted record used to leave the device open */ if(s&&!s.active){try{localStorage.removeItem(ACT_KEY)}catch(e){};location.reload()}});
     return}
   fetch(ACT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode(),code:o.c})}).then(r=>r.json()).then(r=>{
     if(!r)return;
@@ -4031,8 +4031,6 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
     }).catch(function(){})}
   else if(fpOn()){}
   fpPaint();
-  /* v1.9.5: let the native (APK) shim drive this same UI */
-  window.__fp={paint:fpPaint,offer:fpOffer,avail:function(v){FPA=!!v;try{fpPaint()}catch(e){}}};
 
   /* ================= in-app parent view ================= */
   window.parentView=function(id){
@@ -4944,7 +4942,7 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
    2) this script block at the end of the file. */
 (function(){
   if(window.__PARENT)return;
-  var WA='201229080711',APPVER='1.7.0',GEN_AR='جديدة',GEN_EN='new';
+  var WA='201229080711',APPVER=(window.HESATY_VER||'2.0.0'),GEN_AR='جديدة',GEN_EN='new';
   try{TR.ar.vTxt='الإصدار 1.4.0 — «عندي كود قديم» في شاشة التفعيل';TR.en.vTxt='Version 1.4.0 — "I have an old code" on the lock screen'}catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){try{_vf()}catch(e){}var v=document.getElementById('v28ver');if(v)v.textContent='v1.4.0'};
   function ar(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
@@ -4972,8 +4970,8 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
       '<button style="width:100%;margin-top:8px;padding:11px;font-size:14px;font-weight:700;border:1px solid #b9c6dd;border-radius:12px;background:#fff;color:#1c2a44" onclick="oldClose()">'+
         ar('إلغاء','Cancel')+'</button>'+
       '<div id="old_after" style="display:none;font-size:13px;line-height:1.7;color:#1b6b2f;margin-top:10px">'+
-        ar('تمام، الطلب اتفتح في واتساب. استنى الكود من المطوّر، وأول ما يوصلك اكتبه في الخانة اللي فوق واضغط «تفعيل».',
-           'Done, the request is open in WhatsApp. Wait for the code, then type it above and tap Activate.')+'</div>'+
+        ar('تمام، الطلب اتفتح في واتساب. أول ما المطوّر يفعّل الجهاز ده البرنامج هيفتح لوحده. ولو بعتلك كود، اكتبه في الخانة اللي فوق واضغط «تفعيل».',
+           'Done, the request is open in WhatsApp. Once the developer activates this device the app opens by itself. If he sends you a code, type it above and tap Activate.')+'</div>'+
       '</div>';
     document.body.appendChild(d);
     el('old_send').onclick=send;
@@ -5103,7 +5101,7 @@ var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElemen
 </script>
 <script id="w192">
 (function(){
-var VER='1.9.5',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
+var VER='2.0.0',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
 window.APP_VER=VER;
 function vc(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<3;i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1}return 0}
 var gp={};window.__wGet=function(id,code,body){var f=gp[id];if(f){delete gp[id];f(code,body)}};
@@ -5142,8 +5140,8 @@ function paint(){try{var app=document.getElementById('sec-app');if(!app||documen
  d.innerHTML='<button class="g" id="w192b" style="width:100%" onclick="w192check()">'+ic('restore',18)+' '+(ar()?'البحث عن تحديث':'Check for updates')+'</button><div id="w192s" class="hint" style="text-align:center;margin-top:6px">'+(ar()?'النسخة الحالية':'Current version')+' v'+VER+'</div>';
  app.appendChild(d)}catch(e){}}
 var r0=window.render;window.render=function(){r0();paint()};paint();
-try{TR.ar.vTxt='الإصدار 1.9.5 · زرار البحث عن تحديث';TR.en.vTxt='Version 1.9.5 · Check for updates button'}catch(e){}
-var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.5'};try{v28Foot()}catch(e){}
+try{TR.ar.vTxt='الإصدار 1.9.4 · زرار البحث عن تحديث';TR.en.vTxt='Version 1.9.4 · Check for updates button'}catch(e){}
+var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElementById('v28ver');if(v)v.textContent='v1.9.4'};try{v28Foot()}catch(e){}
 })();
 </script>
 <script id="w193">
@@ -5233,7 +5231,7 @@ var _gs=gSave;gSave=function(gid){try{var g=gid?grp(gid):null,nm=document.getEle
   var targets=on?[['g',g]]:(ap?members_(gid).map(function(s){return['s',s]}):[]);targets=targets.filter(function(t){return hasData(t[0],t[1])});
   if(chg&&targets.length&&confirm(ar()?'غيّرت السعر أو المواعيد. تثبّت الحساب القديم ('+(on?'حساب المجموعة':targets.length+' طالب')+') بالسعر والمواعيد القديمة لحد النهارده، والجديد يبدأ من النهارده؟\nموافق = تثبيت. إلغاء = التغيير يتطبق على الحساب كله من غير تثبيت.':'You changed the price or days. Freeze the old account ('+(on?'group billing':targets.length+' students')+') with the old price and days up to today and start the new one today?\nOK = freeze. Cancel = apply to the whole account.'))targets.forEach(function(t){freeze(t[0],t[1])})}}catch(e){if(window.console)console.error('w193',e)}
   return _gs(gid)};
-try{TR.ar.vTxt='الإصدار 1.9.5 · بصمة + نغمة مميزة + تثبيت الحساب القديم + حضور المجموعة';TR.en.vTxt='Version 1.9.5 · fingerprint unlock + distinctive reminder tone + freeze old account + group attendance'}catch(e){}
+try{TR.ar.vTxt='الإصدار 1.9.4 · تنبيهات بنغمة مميزة + تثبيت الحساب القديم + حضور المجموعة';TR.en.vTxt='Version 1.9.4 · distinctive reminder tone + freeze old account + group attendance'}catch(e){}
 })();
 </script>
 <style id="w193s">
@@ -5251,33 +5249,6 @@ function paint(){var box=document.getElementById('w192box');if(!box||document.ge
  box.appendChild(d);document.getElementById('w194b').onclick=function(){try{B.batteryOpt();if(window.w170Sync)w170Sync()}catch(e){}}}
 var r=render;render=function(){r();try{paint()}catch(e){}};try{paint()}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){var s=document.getElementById('w194s');if(s&&B.batteryOk&&B.batteryOk())s.textContent=S.lang!=='en'?'تمام: التطبيق مستثنى من توفير البطارية ✓':'OK: app is exempt from battery saving ✓'}});
-})();
-</script>
-<script id="w195">
-(function(){
-var B=window.AndroidWallet;if(!B||!B.bioPrompt)return;   /* web build: WebAuthn path stays as it is */
-var A=function(){return S.lang!=='en'};
-var FK='hesaty_fp',FA='hesaty_fpasked';
-function LS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
-var on=false,st=0;
-function read(){try{on=!!B.bioOn()}catch(e){on=false}try{st=B.bioState()}catch(e){st=0}}
-read();
-function sync(){LS(FK,(on&&st===1)?'native':null);try{window.__fp&&window.__fp.avail(st===1)}catch(e){}}
-sync();
-function cb(id,fn){window.__wBio=function(i,ok){if(i!==id)return;try{fn(!!ok)}catch(e){}}}
-window.fpUnlock=function(){if(!on||st!==1)return;var id='b'+Date.now()+Math.random();
-  cb(id,function(ok){if(!ok)return;pinBuf='';lockHide();toast(A()?'أهلاً يا مستر 🌷':'Welcome back 🌷');try{maybeWN()}catch(e){}});
-  try{B.bioPrompt(id)}catch(e){}};
-window.fpEnrol=function(){if(st!==1){toast(A()?'سجّل بصمتك من إعدادات الموبايل الأول، وبعدها فعّلها من هنا':'Enrol a fingerprint in the phone settings first, then turn it on here');return}
-  var id='e'+Date.now()+Math.random();
-  cb(id,function(ok){if(!ok)return;on=true;try{B.bioSet(true)}catch(e){}LS(FA,'1');sync();try{window.__fp.paint();window.__fp.offer(false)}catch(e){};render();toast(A()?'البصمة اتفعّلت ✓ المرة الجاية هتفتح ببصمتك':'Fingerprint is on ✓')});
-  try{B.bioPrompt(id)}catch(e){}};
-window.fpOff=function(){on=false;try{B.bioSet(false)}catch(e){}sync();try{window.__fp.paint()}catch(e){};render();toast(A()?'البصمة اتلغت':'Fingerprint turned off')};
-var _lh=lockHide;lockHide=function(){var was=false;try{was=!!(document.getElementById('lock')&&document.getElementById('lock').classList.contains('on'))}catch(e){}
-  _lh.apply(null,arguments);
-  try{if(was&&!on&&st===1&&pinOn()&&!LS(FA)){LS(FA,'1');window.__fp.offer(true)}}catch(e){}};
-document.addEventListener('visibilitychange',function(){if(document.hidden)return;read();sync();try{window.__fp.paint()}catch(e){}});
-setTimeout(function(){try{render()}catch(e){}},1500);
 })();
 </script>
 <style id="w180">
@@ -5305,4 +5276,207 @@ html body #lock .lkpad button{background:#eceff3!important;border:1px solid #d5d
 html body #lock .lkpad .lkfn{background:transparent!important;border-color:transparent!important;color:#5b6678!important}
 html body #lock .lkadm{color:#5b6678!important}
 </style>
+
+<script id="acct2">
+/* «عندي حساب؟» — v2.0.0
+   العميل اللي كان مفعّل وبقى البرنامج يطلب تفعيل تاني (مسح بيانات، جهاز جديد، نسخة جديدة):
+   بيدخل رقم حسابه (كود الجهاز وقت أول تفعيل) + كود التفعيل اللي بعتناه له،
+   والطلب بيوصلك في سجل العملاء، والبرنامج بيفتح لوحده أول ما تدوس «انقل».
+   الكود ما بيتنقلش لوحده أبدًا. */
+(function(){
+  if(window.__PARENT) return;
+  var PKEY='hesaty_claim2', wt=null, busy=false;
+  function ar(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
+  function el(i){return document.getElementById(i)}
+  function base(){try{return String(ACT_API||'').replace(/\/activate$/,'')}catch(e){return 'https://orange-voice-a5a4.mr-oct-1987.workers.dev'}}
+  function ver(){return window.HESATY_VER||window.APP_VER||'2.0.0'}
+  function devRaw(){try{return devCode()}catch(e){return ''}}
+  function dev(){try{return devShow()}catch(e){return ''}}
+
+  function build(){
+    if(el('acct')) return;
+    var d=document.createElement('div');
+    d.id='acct';
+    d.style.cssText='position:fixed;inset:0;z-index:330;background:rgba(5,10,25,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
+    d.innerHTML=
+      '<div style="background:#fff;color:#1c2a44;border-radius:18px;padding:18px;max-width:380px;width:100%;margin:auto;text-align:start;font-family:system-ui,Tahoma,sans-serif">'+
+      '<h2 style="margin:0 0 8px;font-size:18px">'+ar('عندي حساب','I have an account')+'</h2>'+
+      '<p style="font-size:13.5px;line-height:1.7;margin:0 0 10px">'+
+        ar('لو كنت مفعّل البرنامج قبل كده وهو بيسألك تفعيل تاني، اكتب رقم حسابك وكود التفعيل اللي وصلك، والمطوّر هيفتح الجهاز ده على نفس اشتراكك.',
+           'If you were activated before and the app is asking again, enter your account number and the activation code you were sent, and the developer will open this device on the same subscription.')+'</p>'+
+      '<label style="display:block;font-weight:700;margin:12px 0 4px;font-size:13.5px">'+ar('رقم حسابك','Your account number')+'</label>'+
+      '<div style="display:flex;gap:6px">'+
+        '<input id="acct_u" dir="ltr" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="8" placeholder="J8BA8R6P" style="flex:1;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #b9c6dd;border-radius:10px;text-align:center;letter-spacing:2px">'+
+        '<button onclick="acctPaste(\'u\')" style="padding:0 12px;font-size:13px;font-weight:700;border:1px solid #b9c6dd;border-radius:10px;background:#f1f3f8;color:#1c2a44">'+ar('الصق','Paste')+'</button>'+
+      '</div>'+
+      '<div style="font-size:12px;line-height:1.6;color:#5b6678;margin-top:5px">'+
+        ar('٨ حروف أو أرقام. ده الرقم اللي بعتناه لك أول مرة، <b>مش</b> كود الجهاز اللي فوق.',
+           '8 letters or digits. This is the number we sent you the first time, <b>not</b> the device code above.')+'</div>'+
+      '<label style="display:block;font-weight:700;margin:12px 0 4px;font-size:13.5px">'+ar('كود التفعيل بتاعك','Your activation code')+'</label>'+
+      '<div style="display:flex;gap:6px">'+
+        '<input id="acct_p" dir="ltr" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="NZPCN-7NFMH" style="flex:1;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #b9c6dd;border-radius:10px;text-align:center;letter-spacing:1px">'+
+        '<button onclick="acctPaste(\'p\')" style="padding:0 12px;font-size:13px;font-weight:700;border:1px solid #b9c6dd;border-radius:10px;background:#f1f3f8;color:#1c2a44">'+ar('الصق','Paste')+'</button>'+
+      '</div>'+
+      '<div style="font-size:12px;line-height:1.6;color:#5b6678;margin-top:5px">'+
+        ar('زي ما بعتناه لك على واتساب. لو نسخته بالحروف اللي بعده زي <b>.L</b> عادي، هيقبله.',
+           'As we sent it on WhatsApp. If you copied it with the <b>.L</b> ending, that is fine too.')+'</div>'+
+      '<button id="acct_go" onclick="acctGo()" style="width:100%;margin-top:14px;padding:13px;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#e0a800;color:#231a00">'+
+        ar('افتح حسابي','Open my account')+'</button>'+
+      '<div id="acct_msg" style="display:none;font-size:13px;line-height:1.7;margin-top:10px;border-radius:10px;padding:10px 12px"></div>'+
+      '<div id="acct_esc" style="display:none;margin-top:10px">'+
+        '<button onclick="acctOld()" style="width:100%;margin-bottom:8px;padding:11px;font-size:14px;font-weight:700;border:1px solid #b9c6dd;border-radius:12px;background:#fff;color:#1c2a44">'+ar('ابعت طلب للمطوّر','Send a request to the developer')+'</button>'+
+        '<button onclick="acctAsk()" style="width:100%;padding:11px;font-size:14px;font-weight:700;border:1px solid #b9c6dd;border-radius:12px;background:#fff;color:#1c2a44">'+ar('ابعت بياناتي تاني','Send me my details again')+'</button>'+
+      '</div>'+
+      '<button onclick="acctClose()" style="width:100%;margin-top:8px;padding:11px;font-size:14px;font-weight:700;border:0;border-radius:12px;background:#fff;color:#5b6678">'+ar('إلغاء','Cancel')+'</button>'+
+      '</div>';
+    document.body.appendChild(d);
+    ['acct_u','acct_p'].forEach(function(id){
+      var e=el(id); if(!e) return;
+      e.addEventListener('keydown',function(ev){ if(ev.key==='Enter') acctGo(); });
+    });
+  }
+  function msg(t,bad,ok){
+    var e=el('acct_msg'); if(!e) return;
+    if(!t){ e.style.display='none'; return; }
+    e.style.display='block';
+    e.style.background=bad?'#fdecec':(ok?'#eaf7ee':'#eef2f8');
+    e.style.color=bad?'#a11a1a':(ok?'#1b6b2f':'#33415c');
+    e.innerHTML=t;
+  }
+  function esc(on){ var e=el('acct_esc'); if(e) e.style.display=on?'block':'none'; }
+  function lock(on){
+    ['acct_u','acct_p','acct_go'].forEach(function(id){ var e=el(id); if(e) e.disabled=!!on; });
+  }
+  function watch(){
+    if(wt) return;
+    wt=setInterval(function(){
+      var a=el('act');
+      if(!a||!a.classList.contains('on')) acctClose();
+    },1500);
+  }
+  function unwatch(){ if(wt){clearInterval(wt); wt=null} }
+
+  function go(){
+    if(busy) return;
+    var u=(el('acct_u').value||'').toUpperCase().replace(/[^A-Z2-9]/g,'');
+    var p=(el('acct_p').value||'').trim();
+    el('acct_u').value=u;
+    if(u.length!==8){ msg(ar('رقم الحساب لازم ٨ حروف أو أرقام','The account number must be 8 letters or digits'),1); return; }
+    if(!p){ msg(ar('اكتب كود التفعيل اللي وصلك','Enter the activation code you were sent'),1); return; }
+    busy=true; esc(false); msg(ar('بنتأكد من بياناتك…','Checking your details…'));
+    fetch(base()+'/claim',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({user:u,pass:p,device:devRaw(),v:ver()})})
+      .then(function(r){return r.json()})
+      .then(function(r){
+        busy=false;
+        if(!r){ msg(ar('مفيش اتصال — جرّب تاني','No connection - try again'),1); esc(true); return; }
+        if(r.ok&&r.direct){ done(r.plan,r.expires); return; }
+        if(r.ok&&r.pending){ pending(); return; }
+        var m={
+          no_user: ar('الرقم ده مش متسجل عندنا. اتأكد من رقم حسابك — لو مش فاكره ابعتلنا طلب.','That number is not registered with us. Check your account number, or send us a request.'),
+          no_creds: ar('الحساب ده لسه مفيهوش كود تفعيل — كلّم المطوّر.','This account has no activation code yet - contact the developer.'),
+          bad_pass: ar('كود التفعيل مش مطابق. اتأكد إنك كتبته زي ما وصلك.','The activation code does not match. Make sure you typed it as you received it.'),
+          expired: ar('اشتراكك انتهى. كلّم المطوّر للتجديد وهو هيفتحه لك.','Your subscription has ended. Contact the developer to renew.'),
+          revoked: ar('التفعيل ده متوقف. كلّم المطوّر.','This activation is suspended. Contact the developer.'),
+          slow: ar('حاولت كتير في وقت قصير — استنى شوية وجرّب تاني.','Too many tries in a short time - wait a bit and try again.')
+        }[r.reason] || ar('حصلت مشكلة — جرّب تاني.','Something went wrong - try again.');
+        msg(m,1); esc(true);
+      })
+      .catch(function(){ busy=false; msg(ar('مفيش اتصال — جرّب تاني','No connection - try again'),1); esc(true); });
+  }
+  function done(plan,exp){
+    try{ actSetServer(plan,exp); }catch(e){}
+    msg(ar('تم ✓','Done ✓'),0,1);
+    try{ actUnlockNow(); }catch(e){}
+    setTimeout(function(){ acctClose(); try{ toast(ar('تم فتح حسابك ✓','Your account is open ✓')); }catch(e){} },600);
+  }
+  function pending(){
+    try{ localStorage.setItem(PKEY,JSON.stringify({at:Date.now(),device:devRaw()})); }catch(e){}
+    lock(true);
+    msg(ar('الطلب وصل للمطوّر ✓<br>هيفتح الجهاز ده على نفس اشتراكك، والبرنامج هيفتح لوحده أول ما يوافق. متقفلش الصفحة.',
+           'Your request reached the developer ✓<br>He will open this device on the same subscription, and the app opens by itself once he approves.'),0,1);
+    esc(false); watch();
+  }
+  function paste(which){
+    var id = which==='u' ? 'acct_u' : 'acct_p';
+    function put(t){
+      t=String(t||'').trim();
+      if(!t){ return; }
+      if(which==='u') t=t.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);
+      else t=t.replace(/\s+/g,'');
+      el(id).value=t;
+    }
+    try{
+      if(navigator.clipboard&&navigator.clipboard.readText){
+        navigator.clipboard.readText().then(put).catch(function(){ el(id).focus(); });
+      } else { el(id).focus(); }
+    }catch(e){ el(id).focus(); }
+  }
+  function open(){
+    build();
+    var st=null;
+    try{ st=JSON.parse(localStorage.getItem(PKEY)||'null'); }catch(e){}
+    if(st&&st.device===devRaw()&&st.at&&(Date.now()-st.at)<7*864e5){
+      el('acct').style.display='flex';
+      lock(true);
+      msg(ar('عندك طلب مستني موافقة المطوّر. البرنامج هيفتح لوحده أول ما يوافق.',
+             'You have a request waiting for the developer. The app opens by itself once he approves.'),0);
+      watch();
+      return;
+    }
+    el('acct_u').value=''; el('acct_p').value=''; msg(''); esc(false); lock(false);
+    el('acct').style.display='flex';
+  }
+  function close(){ var d=el('acct'); if(d) d.style.display='none'; unwatch(); }
+  function askOld(){
+    var p=(el('acct_p')&&el('acct_p').value||'').replace(/\s+/g,'');
+    close();
+    try{ oldOpen(); }catch(e){ return; }
+    try{
+      var c=el('old_code'); if(c&&p&&!c.value) c.value=p;
+      var w=el('old_who'); if(w) w.focus();
+    }catch(e){}
+  }
+  function askWa(){
+    var t=ar('عندي حساب في محفظة المعلم ومحتاج بيانات الدخول','I have a Teacher Wallet account and need my login details')+
+          '\n'+ar('كود الجهاز: ','Device code: ')+dev()+
+          '\n'+ar('رقم حسابي: ','My account number: ')+((el('acct_u')&&el('acct_u').value)||'');
+    try{ window.open('https://wa.me/201229080711?text='+encodeURIComponent(t),'_blank'); }catch(e){}
+  }
+  window.acctOpen=open; window.acctClose=close; window.acctGo=go;
+  window.acctPaste=paste; window.acctOld=askOld; window.acctAsk=askWa;
+
+  /* لينك «عندي حساب؟» تحت زرار «عندي كود قديم؟» في شاشة القفل */
+  function addLink(){
+    var a=el('act'); if(!a) return;
+    var b=a.querySelector('button[onclick="oldOpen()"]');
+    if(!b||el('acctlink')) return;
+    var n=document.createElement('button');
+    n.id='acctlink';
+    n.className='actlink';
+    n.setAttribute('style','color:#5b6678;font-size:12.5px;margin-top:2px');
+    n.setAttribute('onclick','acctOpen()');
+    n.textContent=ar('عندي حساب؟ (مفعّل قبل كده)','Have an account? (activated before)');
+    b.parentNode.insertBefore(n,b.nextSibling);
+  }
+  var _ap=window.actPaint;
+  if(typeof _ap==='function'){
+    window.actPaint=function(){ var r=_ap.apply(this,arguments); try{addLink()}catch(e){}; return r; };
+  }
+  try{addLink()}catch(e){}
+  setTimeout(function(){try{addLink()}catch(e){}},800);
+})();
+</script>
+
+
+<script id="v200">
+(function(){
+  window.HESATY_VER='2.0.0';
+  try{TR.ar.vTxt='الإصدار 2.0.0 — حساب لكل عميل: رقم حساب وكود تفعيل';TR.en.vTxt='Version 2.0.0 - an account for every client'}catch(e){}
+  var f=window.v28Foot;
+  window.v28Foot=function(){try{f&&f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v2.0.0'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+
 </body></html>
