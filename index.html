@@ -5479,4 +5479,184 @@ html body #lock .lkadm{color:#5b6678!important}
 })();
 </script>
 
+<script id="v210">
+(function(){
+  window.HESATY_VER='2.1.0';try{VER='2.1.0'}catch(e){}
+  /* never break the app if a core function is missing */
+  if(typeof sessions!=='function'||typeof calc!=='function'||typeof openGroup!=='function'||typeof gDel!=='function'||typeof monthCalc!=='function'||typeof gbDates!=='function'||typeof gbDue!=='function'||typeof todayStudents!=='function'||typeof render!=='function')return;
+
+  /* ===== extra group sessions: S.gs = [{id,gid,date,price,note}] (per teacher) ===== */
+  try{
+    if(PKA.indexOf('gs')<0)PKA.push('gs');
+    if(PK.indexOf('gs')<0)PK.push('gs');
+    Object.defineProperty(S,'gs',{get:function(){var t=actT(this);if(!Array.isArray(t.d.gs))t.d.gs=[];return t.d.gs},set:function(v){actT(this).d.gs=v},configurable:true,enumerable:false});
+  }catch(e){}
+  function gsList(){try{var a=S.gs;if(!Array.isArray(a)){S.gs=[];return S.gs}return a}catch(e){return[]}}
+  function gsOf(gid){return gsList().filter(function(x){return x.gid===gid})}
+  function gsAt(gid,d){var r=gsOf(gid);for(var i=0;i<r.length;i++){if(r[i].date===d)return r[i]}return null}
+  function lastFrz(e){var f=e&&e.frz;return (f&&f.length)?f[f.length-1]:null}
+  function frzD2(e){var l=lastFrz(e);return l?String(l.upTo||''):''}
+  /* a date the student already has a normal session on */
+  function isReg(s,d){try{if(!s.start||d<s.start)return false;return (s.days||[]).indexOf(parse(d).getDay())>=0}catch(e){return false}}
+
+  /* the extra session appears in the student's sessions with its own date */
+  var _ses=sessions;sessions=function(s){var L=_ses(s);
+    try{
+      if(!s.gid)return L;var G=gsOf(s.gid);if(!G.length)return L;
+      var have={},t=today();
+      L.forEach(function(x){have[x.date]=1});
+      G.forEach(function(x){if(x.date<=t&&!have[x.date]){L.push({date:x.date,status:'none',gs:1});have[x.date]=1}});
+      L.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+    }catch(e){}
+    return L};
+
+  /* money: the session price replaces the student price on its date */
+  var _calc=calc;calc=function(s){var c=_calc(s);
+    try{
+      if(!s.gid||s.fee==='month')return c;
+      var g=grp(s.gid);if(!g||gbOn(g))return c;
+      var G=gsOf(g.id);if(!G.length)return c;
+      var D=frzD2(s),delta=0;
+      G.forEach(function(x){
+        if(D&&x.date<D)return;
+        var st='none',i;for(i=0;i<c.L.length;i++){if(c.L[i].date===x.date){st=c.L[i].status;break}}
+        if(st==='cancelled')return;
+        if(st==='absent'&&!s.chargeAbsent)return;
+        delta+=(+x.price||0);
+        if(!isReg(s,x.date)&&(st==='present'||(st==='absent'&&s.chargeAbsent)))delta-=(+s.price||0);
+      });
+      if(delta){c.due+=delta;c.bal=c.paid-c.due+(c.carry||0);c.gsAdd=delta}
+    }catch(e){}
+    return c};
+
+  var _mc=monthCalc;monthCalc=function(s,m){var r=_mc(s,m);
+    try{
+      if(!s.gid||s.fee==='month')return r;
+      var g=grp(s.gid);if(!g||gbOn(g))return r;
+      var G=gsOf(g.id).filter(function(x){return String(x.date).indexOf(m)===0});if(!G.length)return r;
+      var D=frzD2(s),delta=0;
+      G.forEach(function(x){
+        if(D&&x.date<D)return;
+        var st='none',i;for(i=0;i<r.L.length;i++){if(r.L[i].date===x.date){st=r.L[i].status;break}}
+        if(st==='cancelled')return;
+        if(st==='absent'&&!s.chargeAbsent)return;
+        delta+=(+x.price||0);
+        if(!isReg(s,x.date)&&(st==='present'||(st==='absent'&&s.chargeAbsent)))delta-=(+s.price||0);
+      });
+      r.due+=delta;
+    }catch(e){}
+    return r};
+
+  /* group-billed groups: the extra session counts at its own price */
+  var _gbd=gbDates;gbDates=function(g){var ds=_gbd(g);
+    try{
+      if(!g)return ds;var G=gsOf(g.id);if(!G.length)return ds;
+      var D=frzD2(g),out=ds.slice();
+      G.forEach(function(x){
+        if(D&&x.date<D)return;
+        if(window.__gbUp&&x.date>=window.__gbUp)return;
+        if(out.indexOf(x.date)<0)out.push(x.date)});
+      return out.sort();
+    }catch(e){return ds}};
+  var _gbDue=gbDue;gbDue=function(g,dates,ex){
+    try{
+      var G=gsOf(g.id);if(!G.length)return _gbDue(g,dates,ex);
+      var a=+g.gbAmt||0,n=0,add=0;
+      (dates||[]).forEach(function(d){if(gsAt(g.id,d))add+=(+(gsAt(g.id,d).price)||0);else n++});
+      return n*a+add+(+ex||0)*a;
+    }catch(e){return _gbDue(g,dates,ex)}};
+
+  /* the session shows on the Today screen on its day */
+  var _ts=todayStudents;todayStudents=function(){var l=_ts(),d=today();
+    try{
+      gsList().forEach(function(x){if(x.date!==d)return;
+        members(x.gid).forEach(function(s){if(l.indexOf(s)<0)l.push(s)})});
+    }catch(e){}
+    return l};
+
+  /* earned today uses the session price */
+  var _r=render;render=function(){_r();
+    try{
+      var d=today(),TL=todayStudents();
+      var e=TL.reduce(function(n,s){
+        var r=rec(s.id,d);if(!r)return n;
+        if(gbOf(s)||s.fee==='month')return n;
+        if(r.status==='present'||(r.status==='absent'&&s.chargeAbsent)){
+          var x=s.gid?gsAt(s.gid,d):null;
+          return n+(x?(+x.price||0):(+s.price||0))}
+        return n},0)+gEarn(d);
+      var el=document.querySelector('#sec-today .kpi .stat:nth-child(3) b');if(el)el.textContent=fmt(e);
+    }catch(e){}};
+
+  /* ===== the block on the group screen ===== */
+  function gsBox(g){var G=gsOf(g.id);if(!G.length)return'';
+    var M=members(g.id).length,ids={};members(g.id).forEach(function(s){ids[s.id]=1});
+    var h='<span class="sub">'+X('حصص إضافية','Extra sessions')+' ('+G.length+')'+(M?' · '+X('محسوبة على '+M+' طالب','charged to '+M+' students'):'')+'</span>';
+    G.slice().sort(function(a,b){return a.date<b.date?1:-1}).forEach(function(x){
+      var p=0,a=0;
+      S.records.forEach(function(r){if(r.date!==x.date||!ids[r.sid])return;if(r.status==='present')p++;else if(r.status==='absent')a++});
+      h+='<div class="mrow" style="align-items:flex-start"><b style="white-space:normal">'+dname(x.date)+'<small style="display:block;white-space:normal;color:var(--mut);font-weight:600">'+fmt(x.price)+' '+L$()+(x.note?' · '+esc(x.note):'')+(p||a?' · '+T().present+' '+p+(a?' · '+T().absent+' '+a:''):'')+'</small></b>'+
+        '<button class="sm fit bad" onclick="gsDel(\''+g.id+'\',\''+x.id+'\')">✕</button></div>'});
+    return '<div class="noprint" id="gsbox">'+h+'</div>'}
+
+  var _og=openGroup;openGroup=function(gid){_og(gid);
+    try{
+      var g=grp(gid),mb=document.getElementById('mbody');if(!g||!mb)return;
+      var gb=mb.querySelector('.gb');
+      if(gb&&!document.getElementById('gsbtn'))
+        gb.insertAdjacentHTML('afterbegin','<button class="ok" id="gsbtn" onclick="gsForm(\''+gid+'\')">+ '+X('حصة','Session')+'</button>');
+      var html=gsBox(g);
+      if(html){
+        var anc=mb.querySelector('.w193att')||gb;
+        if(anc)anc.insertAdjacentHTML('afterend',html);else mb.insertAdjacentHTML('beforeend',html)}
+
+    }catch(e){if(window.console)console.error('v210',e)}};
+
+  window.gsForm=function(gid){var g=grp(gid);if(!g)return;
+    var M=members(gid),mb=document.getElementById('mbody');
+    mb.innerHTML='<div class="hd"><h2>+ '+X('حصة إضافية','Extra session')+' — '+esc(g.name)+'</h2><button class="fit sm" onclick="openGroup(\''+gid+'\')">✕</button></div>'+
+      '<label>'+T().date+'</label><input type="date" id="gs_d" value="'+today()+'">'+
+      '<label>'+X('سعر الحصة','Session price')+' ('+esc(L$())+')</label>'+amtHtml('gs_p',(g.fee==='month'?'':(g.price||'')))+
+      '<label>'+X('ملاحظة (اختياري)','Note (optional)')+'</label><input id="gs_n" placeholder="'+X('مثال: حصة تعويض أو مراجعة','e.g. makeup or revision')+'">'+
+      '<div class="hint">'+(M.length
+        ?X('هتتحسب على كل طلاب المجموعة ('+M.length+' طالب) بالسعر اللي هتكتبه، وتظهر في شاشة «اليوم» يومها عشان تسجّل الحضور.','Charged to every student in the group ('+M.length+(M.length===1?' student':' students')+') at the price you enter, and it shows on the Today screen on its day so you can take attendance.')
+        :X('مفيش طلاب في المجموعة لسه — ضيفهم الأول عشان الحصة تتحسب عليهم.','No students in the group yet. Add them first so the session is charged to them.'))+'</div>'+
+      '<div class="row" style="margin-top:14px"><button class="ok" onclick="gsSave(\''+gid+'\')">'+T().save+'</button><button onclick="openGroup(\''+gid+'\')">'+T().cancel+'</button></div>';
+    document.getElementById('modal').classList.add('show');document.body.style.overflow='hidden'};
+
+  window.gsSave=function(gid){var g=grp(gid);if(!g)return;
+    var d=document.getElementById('gs_d').value||today();
+    var pr=+document.getElementById('gs_p').value||0;
+    if(!pr)return alert(X('اكتب سعر الحصة','Enter the session price'));
+    if(gsAt(gid,d)&&!confirm(X('فيه حصة إضافية في اليوم ده — أستبدلها؟','There is already an extra session on this date — replace it?')))return;
+    var note=(document.getElementById('gs_n').value||'').trim();
+    S.gs=gsList().filter(function(x){return !(x.gid===gid&&x.date===d)});
+    S.gs.push({id:uid(),gid:gid,date:d,price:pr,note:note});
+    save();render();openGroup(gid);
+    toast(X('اتضافت الحصة ✓','Session added ✓'))};
+
+  window.gsDel=function(gid,id){var x=null,i;
+    for(i=0;i<gsList().length;i++){if(gsList()[i].id===id){x=gsList()[i];break}}
+    if(!x)return;
+    if(!confirm(X('هتشيل حصة '+dfm(x.date)+' ('+fmt(x.price)+' '+L$()+') من حساب طلاب المجموعة. الحضور المسجل في اليوم ده هيفضل زي ما هو. متأكد؟','Remove the session on '+dfm(x.date)+' ('+fmt(x.price)+' '+L$()+') from the group students. Attendance already recorded that day stays. Continue?')))return;
+    S.gs=gsList().filter(function(y){return y.id!==id});
+    save();render();openGroup(gid);toast(X('اتشالت ✓','Removed ✓'))};
+
+  /* deleting a group takes its extra sessions with it */
+  var _gDel=gDel;gDel=function(gid){_gDel(gid);
+    try{if(!grp(gid)){var L=gsList().filter(function(x){return x.gid!==gid});
+      if(L.length!==gsList().length){S.gs=L;save()}}}catch(e){}};
+
+  /* ===== version text ===== */
+  try{TR.ar.vTxt='الإصدار 2.1.0 — زرار «+ حصة» جوه المجموعة';TR.en.vTxt='Version 2.1.0 — "+ Session" button inside the group'}catch(e){}
+  try{
+    WN.ar.push({e:'➕',t:'حصة إضافية في المجموعة',s:'جديد في الإصدار 2.1.0',b:'داخل شاشة المجموعة بقى فيه زرار <b>«+ حصة»</b>: تكتب التاريخ والسعر، والحصة بتتحسب على كل طلاب المجموعة بالسعر اللي كتبته. وبتظهر في شاشة «اليوم» يومها عشان تسجّل الحضور، والقايمة تحت في المجموعة بتوريك الحصص الإضافية وتقدر تشيل أي واحدة.'});
+    WN.en.push({e:'➕',t:'Extra session in a group',s:'New in version 2.1.0',b:'The group screen now has a <b>"+ Session"</b> button: pick the date and the price, and the session is charged to every student in the group at that price. It shows on the Today screen on its day so you can take attendance, and the list inside the group shows every extra session so you can remove one.'});
+  }catch(e){}
+  var _f=window.v28Foot;
+  window.v28Foot=function(){try{_f&&_f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v2.1.0'};
+  try{v28Foot()}catch(e){}
+})();
+</script>
+
 </body></html>
