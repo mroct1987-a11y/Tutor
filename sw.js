@@ -1,4 +1,4 @@
-const C="hesaty-v48";
+const C="hesaty-v49";
 const PRE=["index.html","parent.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png","parent.webmanifest","parent-icon-192.png","parent-icon-512.png"];
 const isPage=r=>r.mode==="navigate"||/\/(index|parent)\.html$/.test(new URL(r.url).pathname);
 const keyOf=r=>/\/parent\.html$/.test(new URL(r.url).pathname)?"parent.html":"index.html";
