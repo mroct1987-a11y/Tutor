@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><script id="ver-one">/* v2.1.1 — رقم النسخة مصدر واحد. الفوتر و«عن التطبيق» وكارت «البحث عن تحديث» كلهم بيقروا من window.HESATY_VER */window.HESATY_VER='2.1.1';</script><script id="w170-android-shim">
+<html lang="ar" dir="rtl"><head><script id="ver-one">/* v2.2.1 — رقم النسخة مصدر واحد. الفوتر و«عن التطبيق» وكارت «البحث عن تحديث» كلهم بيقروا من window.HESATY_VER */window.HESATY_VER='2.2.1';</script><script id="w170-android-shim">
 (function(){var B=window.AndroidWallet;if(!B)return;window.__ANDROID_APK=1;
 var pend=[];function P(){try{return B.perm()}catch(e){return 'default'}}
 function N(title,opts){opts=opts||{};this.title=title;this.body=opts.body||'';this.onclick=null;this.close=function(){};try{B.show(String(title),String(opts.body||''),String(opts.tag||''))}catch(e){}}
@@ -2152,9 +2152,30 @@ function actLocked(){const a=actGet();if(!a)return true;
   if(a.exp&&a.exp<dayStr(new Date()))return true;
   if(a.tdays){try{const t=trTick(a);if(t.left<=0)return true}catch(e){}}
   return false}
-function actStatus(){if(!ACT_ST)return Promise.resolve(null);
-  return fetch(ACT_ST,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode()})})
-    .then(r=>r.json()).catch(()=>null)}
+/* v2.2.0 — التفعيل بيسأل النظام الموحد الأول، ولو مش مفعّل فيه يرجع للسيرفر القديم زي ما هو بالحرف */
+const ENT_API='https://sophia-app.mr-oct-1987.workers.dev/api/ent/check',ENT_APP='hesaty';
+function entStatus(){
+  return fetch(ENT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:devCode(),app:ENT_APP})})
+    .then(r=>r.json())
+    .then(j=>{
+      if(!j||j.ok!==true)return null;
+      if(j.active)return{active:true,plan:String(j.plan||''),expires:j.expiresAt?dayStr(new Date(Number(j.expiresAt))):''};
+      /* محظور أو متشال من جهاز تاني = قرار مقصود من الموحد، مايرجعش للقديم */
+      if(j.blocked||j.moved)return{active:false,reason:'revoked',plan:String(j.plan||''),expires:''};
+      /* v2.2.1: الجهاز ليه صف في الموحد بس متوقف = يفضل مقفول، ومش بيرجع للقديم */
+      if(String(j.status||'')==='stopped')return{active:false,reason:'stopped',plan:String(j.plan||''),expires:''};
+      return{active:false,reason:'',plan:String(j.plan||''),expires:''};
+    }).catch(()=>null)}
+function actStatus(){
+  const oldStatus=()=>{if(!ACT_ST)return Promise.resolve(null);
+    return fetch(ACT_ST,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:devCode()})})
+      .then(r=>r.json()).catch(()=>null)};
+  return entStatus().then(u=>{
+    if(u&&u.active)return u;
+    if(u&&(u.reason==='revoked'||u.reason==='stopped'))return u;
+    return oldStatus().then(o=>{if(o)return o;if(u)return u;return null});
+  });
+}
 function actSetServer(plan,exp){const o=actSaved()||{};
   const keep=(o.c&&actParse(o.c))?o.c:'';
   return actSave({c:keep,plan:plan||o.plan||'',exp:exp||'',st:1})}
@@ -2176,6 +2197,7 @@ function actPoll(){if(actTimer||!ACT_ST)return;
       const ar=S.lang!=='en';
       if(r&&r.active){actSetServer(r.plan,r.expires);actUnlockNow();return}
       if(r&&r.reason==='revoked')actWaitTxt(ar?'⏸ التفعيل ده متوقف — كلّم المطوّر':'⏸ This activation was stopped — contact the developer',true);
+      else if(r&&r.reason==='stopped')actWaitTxt(ar?'⏸ الاشتراك متوقف — كلّم المطوّر':'⏸ Subscription stopped — contact the developer',true);
       else if(r===null)actWaitTxt(ar?'⚠ مفيش اتصال — التطبيق هيجرّب لوحده':'⚠ No connection — the app keeps trying by itself',true);
       else actWaitTxt(ar?'⏳ في انتظار التفعيل من المطوّر — التطبيق هيفتح لوحده':'⏳ Waiting for the developer to activate this device — the app opens by itself');
     }).catch(()=>{actBusy=0})};
@@ -5660,7 +5682,7 @@ html body #lock .lkadm{color:#5b6678!important}
 })();
 </script>
 
-<script id="ver-one-foot">/* v2.1.1 — الفوتر بيقرأ رقم النسخة من المصدر الواحد window.HESATY_VER (أول الملف) */
+<script id="ver-one-foot">/* v2.2.1 — الفوتر بيقرأ رقم النسخة من المصدر الواحد window.HESATY_VER (أول الملف) */
 (function(){try{var V=window.HESATY_VER;if(!V)return;var f=window.v28Foot;
 window.v28Foot=function(){try{f&&f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v'+V};v28Foot();
 try{render()}catch(e){}}catch(e){}})();
