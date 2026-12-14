@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><script id="w170-android-shim">
+<html lang="ar" dir="rtl"><head><script id="ver-one">/* v2.1.1 — رقم النسخة مصدر واحد. الفوتر و«عن التطبيق» وكارت «البحث عن تحديث» كلهم بيقروا من window.HESATY_VER */window.HESATY_VER='2.1.1';</script><script id="w170-android-shim">
 (function(){var B=window.AndroidWallet;if(!B)return;window.__ANDROID_APK=1;
 var pend=[];function P(){try{return B.perm()}catch(e){return 'default'}}
 function N(title,opts){opts=opts||{};this.title=title;this.body=opts.body||'';this.onclick=null;this.close=function(){};try{B.show(String(title),String(opts.body||''),String(opts.tag||''))}catch(e){}}
@@ -4942,7 +4942,7 @@ html[data-pvtheme=dark],html[data-pvtheme=dark] body{background:#0f1a30!importan
    2) this script block at the end of the file. */
 (function(){
   if(window.__PARENT)return;
-  var WA='201229080711',APPVER=(window.HESATY_VER||'2.0.0'),GEN_AR='جديدة',GEN_EN='new';
+  var WA='201229080711',APPVER=(window.HESATY_VER||''),GEN_AR='جديدة',GEN_EN='new';
   try{TR.ar.vTxt='الإصدار 1.4.0 — «عندي كود قديم» في شاشة التفعيل';TR.en.vTxt='Version 1.4.0 — "I have an old code" on the lock screen'}catch(e){}
   var _vf=window.v28Foot;window.v28Foot=function(){try{_vf()}catch(e){}var v=document.getElementById('v28ver');if(v)v.textContent='v1.4.0'};
   function ar(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
@@ -5101,7 +5101,7 @@ var f=window.v28Foot;window.v28Foot=function(){if(f)f();var v=document.getElemen
 </script>
 <script id="w192">
 (function(){
-var VER='2.0.0',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
+var VER=window.HESATY_VER||'0.0.0',BASE='https://tutor.mr-oct-1987.workers.dev/',ar=function(){return S.lang!=='en'},busy=false;
 window.APP_VER=VER;
 function vc(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<3;i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1}return 0}
 var gp={};window.__wGet=function(id,code,body){var f=gp[id];if(f){delete gp[id];f(code,body)}};
@@ -5112,7 +5112,8 @@ function get(rel){return new Promise(function(res){
  fetch(rel+(rel.indexOf('?')<0?'?t=':'&t=')+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.text():null}).then(res).catch(function(){clearTimeout(tm);res(null)})})}
 function remoteVer(){return get('version.json').then(function(t){var v=null;try{v=JSON.parse(t).version}catch(e){}
  if(v&&/^\d+\.\d+\.\d+$/.test(String(v)))return String(v);
- return get('').then(function(h){if(!h)return null;var m,best=null,re=/textContent='v(\d+\.\d+\.\d+)'/g;while((m=re.exec(h))){if(!best||vc(m[1],best)>0)best=m[1]}return best})})}
+ return get('').then(function(h){if(!h)return null;var m,best=null,re=/HESATY_VER\s*=\s*'(\d+\.\d+\.\d+)'/g;while((m=re.exec(h))){if(!best||vc(m[1],best)>0)best=m[1]}
+ if(!best){re=/textContent='v(\d+\.\d+\.\d+)'/g;while((m=re.exec(h))){if(!best||vc(m[1],best)>0)best=m[1]}}return best})})}
 function say(t,bad){var s=document.getElementById('w192s');if(s){s.textContent=t;s.style.color=bad?'#b45309':'var(--mut)'}}
 function hard(){try{var p=[];if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
  if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
@@ -5289,7 +5290,7 @@ html body #lock .lkadm{color:#5b6678!important}
   function ar(a,e){try{return S.lang==='en'?e:a}catch(x){return a}}
   function el(i){return document.getElementById(i)}
   function base(){try{return String(ACT_API||'').replace(/\/activate$/,'')}catch(e){return 'https://orange-voice-a5a4.mr-oct-1987.workers.dev'}}
-  function ver(){return window.HESATY_VER||window.APP_VER||'2.0.0'}
+  function ver(){return window.HESATY_VER||window.APP_VER||''}
   function devRaw(){try{return devCode()}catch(e){return ''}}
   function dev(){try{return devShow()}catch(e){return ''}}
 
@@ -5471,17 +5472,17 @@ html body #lock .lkadm{color:#5b6678!important}
 
 <script id="v200">
 (function(){
-  window.HESATY_VER='2.0.0';
-  try{TR.ar.vTxt='الإصدار 2.0.0 — حساب لكل عميل: رقم حساب وكود تفعيل';TR.en.vTxt='Version 2.0.0 - an account for every client'}catch(e){}
+  /* رقم النسخة من المصدر الواحد في أول الملف */
+  try{TR.ar.vTxt='الإصدار '+window.HESATY_VER+' — حساب لكل عميل: رقم حساب وكود تفعيل';TR.en.vTxt='Version '+window.HESATY_VER+' - an account for every client'}catch(e){}
   var f=window.v28Foot;
-  window.v28Foot=function(){try{f&&f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v2.0.0'};
+  window.v28Foot=function(){try{f&&f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v'+window.HESATY_VER};
   try{v28Foot()}catch(e){}
 })();
 </script>
 
 <script id="v210">
 (function(){
-  window.HESATY_VER='2.1.0';try{VER='2.1.0'}catch(e){}
+  /* رقم النسخة من المصدر الواحد في أول الملف */
   /* never break the app if a core function is missing */
   if(typeof sessions!=='function'||typeof calc!=='function'||typeof openGroup!=='function'||typeof gDel!=='function'||typeof monthCalc!=='function'||typeof gbDates!=='function'||typeof gbDue!=='function'||typeof todayStudents!=='function'||typeof render!=='function')return;
 
@@ -5648,15 +5649,21 @@ html body #lock .lkadm{color:#5b6678!important}
       if(L.length!==gsList().length){S.gs=L;save()}}}catch(e){}};
 
   /* ===== version text ===== */
-  try{TR.ar.vTxt='الإصدار 2.1.0 — زرار «+ حصة» جوه المجموعة';TR.en.vTxt='Version 2.1.0 — "+ Session" button inside the group'}catch(e){}
+  try{TR.ar.vTxt='الإصدار '+window.HESATY_VER+' — زرار «+ حصة» جوه المجموعة';TR.en.vTxt='Version '+window.HESATY_VER+' — "+ Session" button inside the group'}catch(e){}
   try{
     WN.ar.push({e:'➕',t:'حصة إضافية في المجموعة',s:'جديد في الإصدار 2.1.0',b:'داخل شاشة المجموعة بقى فيه زرار <b>«+ حصة»</b>: تكتب التاريخ والسعر، والحصة بتتحسب على كل طلاب المجموعة بالسعر اللي كتبته. وبتظهر في شاشة «اليوم» يومها عشان تسجّل الحضور، والقايمة تحت في المجموعة بتوريك الحصص الإضافية وتقدر تشيل أي واحدة.'});
     WN.en.push({e:'➕',t:'Extra session in a group',s:'New in version 2.1.0',b:'The group screen now has a <b>"+ Session"</b> button: pick the date and the price, and the session is charged to every student in the group at that price. It shows on the Today screen on its day so you can take attendance, and the list inside the group shows every extra session so you can remove one.'});
   }catch(e){}
   var _f=window.v28Foot;
-  window.v28Foot=function(){try{_f&&_f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v2.1.0'};
+  window.v28Foot=function(){try{_f&&_f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v'+window.HESATY_VER};
   try{v28Foot()}catch(e){}
 })();
+</script>
+
+<script id="ver-one-foot">/* v2.1.1 — الفوتر بيقرأ رقم النسخة من المصدر الواحد window.HESATY_VER (أول الملف) */
+(function(){try{var V=window.HESATY_VER;if(!V)return;var f=window.v28Foot;
+window.v28Foot=function(){try{f&&f()}catch(e){};var v=document.getElementById('v28ver');if(v)v.textContent='v'+V};v28Foot();
+try{render()}catch(e){}}catch(e){}})();
 </script>
 
 </body></html>
